@@ -1,19 +1,37 @@
-# SanoX full stack (patient app + doctor portal + one API)
+# SanoX — AI-Assisted Medical Pre-Consultation
 
-Start with server/README.md (architecture, API, storage, limits), then docs/AUDIT.md and docs/DESIGN.md.
+## Project Overview
 
-## Run (3 terminals, from this folder)
-    pip install -r server/requirements.txt
-    cd server && python -m sanox_server.seed          # demo doctors and synthetic patients; writes server/var/demo_accounts.json
-    python -m uvicorn sanox_server.app:app --app-dir server --port 8000
-    cd patient_app/web && npm install && npm run dev -- -p 3200     # patient app
-    cd doctor_portal/web && npm install && npm run dev -- -p 3100   # doctor portal
+SanoX is an AI-assisted medical pre-consultation system designed for the Algerian healthcare context. It aims to help collect and organize patient information before a medical visit, so that healthcare professionals can spend less time gathering basic history and have a structured summary available.
 
-Copy server/.env.example and patient_app/backend/.env.example to .env and fill in your own values.
+The system is designed to work with Algerian patients using Darija and Arabizi, including mixed-language responses. It prepares a structured patient record and a French clinical summary for the physician.
 
-## Where the AI plugs in
-patient_app/backend/sanox_patient/engine.py (contract), dev_engine.py (development engine running now),
-pipeline_engine.py (stub for the real chatbot), providers.py (timeouts, retries, output checks),
-doctor_portal/backend/sanox_doctor/gemma.py (French summary via Ollama: set SANOX_OLLAMA_URL).
+SanoX is intended to support healthcare professionals. It does not diagnose conditions or prescribe treatments, and it has not yet been clinically validated. Clinical interpretation and medical decisions remain the responsibility of the physician.
 
-Not included: node_modules, build folders, .env files, local databases and demo passwords, data/test.json.
+## Problems Addressed
+
+- **Time-consuming patient intake:** Doctors may spend valuable consultation time collecting and organizing basic patient history.
+- **Language barriers:** General-purpose AI solutions may not handle Algerian Darija, Arabizi, and mixed-language conversations reliably.
+- **Data privacy:** Sensitive patient information must remain within approved infrastructure, limiting reliance on external AI services.
+- **Medical reliability:** A pre-consultation system must handle patient information carefully and identify situations that require further medical attention.
+
+## Main Objectives
+
+- Make pre-consultation more accessible to Algerian patients.
+- Collect relevant patient information through a guided conversation.
+- Adapt follow-up questions to the information already provided.
+- Organize patient responses into a structured record.
+- Prepare a French clinical summary for the physician.
+- Apply safety checks and forward relevant alerts or questions for medical review.
+- Support local deployment using open-source technologies.
+
+## How It Works
+
+At a high level, SanoX follows a consultation workflow:
+
+1. **Patient input:** The patient provides profile information and describes their symptoms in Darija, Arabizi, or mixed language.
+2. **Consultation control:** The system manages the conversation, selects the next step, and applies safety constraints.
+3. **Language processing:** The system communicates with the patient and extracts relevant information from their responses.
+4. **Information validation:** Extracted information is checked before it is used in the final record.
+5. **Output generation:** The system prepares a structured patient record and a French clinical summary.
+6. **Medical review:** Relevant alerts and forwarded questions can be reviewed by the healthcare professional through the doctor portal.
