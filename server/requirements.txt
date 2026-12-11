@@ -1,0 +1,8 @@
+# The single SanoX API (patient, reception and doctor routes)
+fastapi>=0.109
+uvicorn>=0.27
+pydantic>=2.5
+jsonschema>=4.20
+jinja2>=3.1
+httpx>=0.26
+pytest>=8

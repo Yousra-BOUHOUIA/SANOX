@@ -1,0 +1,8 @@
+{
+  "_note": "Development example. Replace it with the clinic's real sheet before any real use.",
+  "answers": {
+    "payment": "الدفع: كاش، بطاقة CIB ولا الذهبية.",
+    "hours": "العيادة محلولة من الحد للخميس، من 8 الصباح حتى 5 العشية.",
+    "documents": "جيب معاك بطاقة الشفاء، والتحاليل ولا الراديو اللي عندك إذا كاين."
+  }
+}

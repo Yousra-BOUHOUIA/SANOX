@@ -1,0 +1,122 @@
+{% set r = report %}
+{% set h = r.header %}
+# Brief pré-consultation · {{ r.category_label }}
+
+Réservé au médecin · dossier {{ r.record_id | default_val("sans identifiant") }}{% if r.patient_id %} · patient {{ r.patient_id }}{% endif %}{{ "" }}
+
+{% if h.full_name %}**{{ h.full_name }}**{% if h.patient_id %} ({{ h.patient_id }}){% endif %} · {% endif %}**{{ h.age_sex | default_val("Âge et sexe non renseignés") }}** · {{ h.closing_label }}{% if h.incomplete_reason %} ({{ h.incomplete_reason }}){% endif %}{% if h.language_label %} · en {{ h.language_label }}{% endif %}{{ "" }}
+
+{% if h.allergies %}
+**Allergies :** {% for a in h.allergies %}{{ a.substance }}{% if a.reaction %} ({{ a.reaction }}){% endif %}{% if not loop.last %}, {% endif %}{% endfor %}{{ "" }}
+
+{% elif h.allergies_status == "none" %}
+**Allergies :** aucune connue
+
+{% else %}
+**Allergies :** non renseignées
+
+{% endif %}
+## {{ r.headline.text }}
+
+{% if r.headline.source == "doctor" %}*Motif corrigé par le médecin.*{% elif r.headline.source == "gemma" %}*Motif rédigé par Gemma à partir de l'entretien.*{% else %}*Motif composé à partir de la synthèse française.*{% endif %}{{ "" }}
+
+{% if r.summary_status != "ready" %}
+> **Synthèse française {{ "en attente" if r.summary_status == "pending" else "à vérifier" }}.** {% if r.summary_status == "pending" %}Les faits ci-dessous sont les mots du patient, non traduits.{% else %}{{ r.summary_issues | join(" ; ") }}{% endif %}{{ "" }}
+
+{% endif %}
+{% if alerts.red_flags or alerts.to_clarify or r.attention %}
+## À voir pendant la consultation
+
+{% for a in r.attention if a.kind in ("warning_sign", "patient_question", "discrepancy") %}
+- **{{ a.title }} :** {{ a.text }}{{ "" }}
+
+{% endfor %}
+{% for t in alerts.to_clarify %}
+- **À clarifier :** {{ t }}
+{% endfor %}
+
+{% endif %}
+{% for sec in ordered_sections %}
+## {{ loop.index }}. {{ sec.title }}
+
+{% if sec.kind == "facts" %}
+{% if sec.facts %}
+| | Réponse |
+| :--- | :--- |
+{% for f in sec.facts %}
+| {{ f.label }} | {% if f.status == "denied" %}Non{% elif f.status == "unknown" %}Ne sait pas{% elif f.status == "unclear" %}À clarifier : {{ f.summary | default_val("") }}{% else %}{{ f.summary | default_val("synthèse en attente") }}{% endif %}{% if f.edited %} *(corrigé)*{% endif %} |
+{% endfor %}
+{% else %}
+*{{ sec.empty }}*
+{% endif %}
+{% if sec.escalation_reason %}
+
+**Motif de l'arrêt :** {{ sec.escalation_reason }}
+{% endif %}
+
+{% elif sec.kind == "chronology" %}
+{% if sec.events %}
+| Quand | Événement |
+| :--- | :--- |
+{% for e in sec.events %}
+| {{ e.when or "date inconnue" }} | **{{ e.title }}**{% if e.detail %} : {{ e.detail }}{% endif %} |
+{% endfor %}
+{% else %}
+*{{ sec.empty }}*
+{% endif %}
+
+{% elif sec.kind == "groups" %}
+{% set any_fact = sec.groups | map(attribute="facts") | select | list %}
+{% if any_fact %}
+{% for g in sec.groups if g.facts %}
+**{{ g.title }}**
+{% for f in g.facts %}
+- {{ f.label }}{% if f.status == "reported" and f.summary and f.summary != f.label %} : {{ f.summary }}{% elif f.status == "denied" %} : non{% elif f.status == "unknown" %} : ne sait pas{% elif f.status == "unclear" %} : à clarifier{% endif %}{% if f.edited %} *(corrigé)*{% endif %}{{ "" }}
+{% endfor %}
+
+{% endfor %}
+{% else %}
+*{{ sec.empty }}*
+
+{% endif %}
+{% elif sec.kind == "record" %}
+*{{ sec.note }}*
+
+{% for b in sec.profile + sec.folded %}
+- **{{ b.title }} :** {% if b["items"] %}{% for it in b["items"] %}{{ it.text }}{% if it.detail %} ({{ it.detail }}){% endif %}{% if it.flag %} — écart signalé{% endif %}{% if not loop.last %} ; {% endif %}{% endfor %}{% else %}{{ b.empty }}{% endif %}{{ "" }}
+
+{% endfor %}
+
+{% elif sec.kind == "coverage" %}
+{{ sec.counts.answered }} informations recueillies ({{ sec.counts.unknown }} « ne sait pas ») · {{ sec.counts.refused }} refusées · {{ sec.counts.skipped }} non abordées · {{ sec.counts.unanswered }} sans réponse
+
+{% for item in sec.refused %}
+- Refusé : {{ item.label }}{% if item.note %} — {{ item.note }}{% endif %}{{ "" }}
+{% endfor %}
+{% for item in sec.skipped %}
+- Non abordé : {{ item.label }}{% if item.note %} — {{ item.note }}{% endif %}{{ "" }}
+{% endfor %}
+{% if sec.unanswered %}
+- Sans réponse : {{ sec.unanswered | map(attribute="label") | join(", ") }}
+{% endif %}
+{% if r.exam_items %}
+
+**À examiner en consultation :** {{ r.exam_items | join(", ") }}
+{% endif %}
+
+{% elif sec.kind == "note" %}
+{{ r.doctor_note | default_val("*Pas de note.*") }}
+
+{% endif %}
+{% endfor %}
+{% set amb = r.abbreviations | selectattr("ambiguous") | list %}
+{% if r.abbreviations %}
+## Abréviations
+
+{% for a in r.abbreviations %}
+- **{{ a.abbreviation }}** : {% if not a.ambiguous %}{{ a.expansion }}{% elif r.abbreviation_choices and r.abbreviation_choices[a.abbreviation] == "__keep__" %}laissée sans développement par le médecin ({{ a.meanings | map(attribute="meaning") | join(" / ") }}){% elif r.abbreviation_choices and r.abbreviation_choices[a.abbreviation] %}{{ r.abbreviation_choices[a.abbreviation] }} (précisé par le médecin){% else %}plusieurs sens possibles ({{ a.meanings | map(attribute="meaning") | join(" / ") }}), non précisé{% endif %}{{ "" }}
+
+{% endfor %}
+{% endif %}
+---
+*Document de pré-consultation construit à partir de l'entretien et du dossier du patient. Il ne contient ni diagnostic ni examen clinique : ce qui n'a pas été dit par le patient n'y figure pas.*

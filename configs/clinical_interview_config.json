@@ -1,0 +1,2403 @@
+{
+  "x-how-to-add-a-category": "1) Add the key to the category enum. 2) Add its entry in x-categories with label, priority and optional fields. 3) Add a category allowlist branch to top-level allOf; include priority, optional and x-common-fields in allowed fields. 4) Add new fields to $defs/fieldKey and x-field-catalog. 5) Every optional field needs a machine-readable x-optional-triggers entry with when={field, operator, expected, action}; cross-field conditions must evaluate a source field other than the target field, except a configured same-field details follow_up. 6) Add new shared fields to x-common-fields. 7) Update x-counts, schema_version and x-changelog. 8) Validate the schema and runtime trigger behavior.",
+  "x-field-catalog": {
+    "chief_complaint": "Main reason for the contact, in the patient's words.",
+    "location": "Where in the body.",
+    "onset_duration": "When it started and for how long.",
+    "severity": "Intensity, on a 0-10 scale or an equivalent.",
+    "frequency": "Constant or episodic, and how often.",
+    "progression": "Better, the same or worse since it started.",
+    "character": "Type of sensation (throbbing, burning, pressure, sharp, rhythm...).",
+    "triggers": "What brings it on or makes it worse (effort, food, position, stress...).",
+    "relieving_factors": "What makes it better.",
+    "associated_symptoms": "Other symptoms occurring at the same time.",
+    "previous_episodes": "Whether it has happened before.",
+    "treatments_taken": "What the patient already took or did for this problem.",
+    "medication_adherence": "Whether the regular treatment listed in the profile is taken as prescribed.",
+    "recent_measurements": "Values the patient measured (blood pressure, blood sugar, temperature...).",
+    "impact_daily_life": "Effect on sleep, work, eating or daily activities.",
+    "red_flags": "Screening for warning signs that need urgent care. status 'denied' = none present. status 'reported' = the patient reported a warning sign (this ends the conversation with an escalation); value names the sign.",
+    "palpitations": "Racing, pounding or irregular heartbeat.",
+    "shortness_of_breath": "Difficulty breathing, present or not. The level of effort that brings it on is 'effort_tolerance'.",
+    "fainting": "Brief loss of consciousness with recovery and without convulsions, or feeling about to faint.",
+    "leg_swelling": "Swollen ankles or legs.",
+    "dizziness": "Dizziness or vertigo.",
+    "weakness_or_numbness": "Weakness, numbness or tingling of a limb or of the face.",
+    "vision_changes": "Blurred or double vision, or loss of vision.",
+    "seizures": "Convulsions, stiffening or jerking, or staring episodes with lost awareness.",
+    "head_injury": "Recent blow to the head.",
+    "relation_to_meals": "Link between the symptom and eating.",
+    "nausea_vomiting": "Screening: nausea or vomiting present or not. Details of the vomiting are 'vomit_details'; vomited blood is 'hematemesis'.",
+    "stool_changes": "Screening: any change in the stools. Specific answers go to 'diarrhea', 'constipation' or 'rectal_bleeding'.",
+    "appetite_weight_change": "Loss or gain of appetite or of weight.",
+    "cough": "Presence, type (dry or productive) and duration of cough. Coughing blood is 'hemoptysis'.",
+    "sputum": "Phlegm: colour and amount. Blood in it is 'hemoptysis'.",
+    "wheezing": "Whistling sound when breathing.",
+    "fever": "Fever or chills, and the highest temperature.",
+    "exposure": "Contact with sick people, smoke, dust, allergens, or recent travel.",
+    "fatigue": "Unusual tiredness.",
+    "menstrual_changes": "Screening: any change in the cycle or in the periods. The type of anomaly is 'cycle_anomalies'.",
+    "abnormal_bleeding": "Screening: bleeding outside periods or unusually heavy bleeding (gynecology), or bleeding from another site (hematology). Specific sites go to nosebleed, gum_bleeding, rectal_bleeding, hematemesis or hematuria.",
+    "vaginal_discharge": "Unusual discharge, itching or odour.",
+    "pregnancy_possibility": "Whether a pregnancy is possible, and whether a test was done.",
+    "urinary_symptoms": "Screening: any urinary symptom. Specific answers go to dysuria_burning, urinary_frequency, urine_volume_change, urinary_incontinence, hematuria, pyuria or urinary_stream.",
+    "onset_mode": "How it started: sudden (brutal) or progressive.",
+    "time_of_day": "Time of day when it occurs or is worst (morning, after meals, night...).",
+    "radiation": "Where the pain spreads to (irradiation), when the complaint is a pain.",
+    "family_occurrence": "For a condition that may be hereditary (a hereditary disease in the profile, or reported in this conversation): whether other relatives have it, and which ones. Ask only if patient.family_history does not already answer (R3, R12).",
+    "effort_tolerance": "Breathlessness by level of effort: at rest, climbing stairs, walking on flat ground, daily tasks (NYHA-style, in the patient's words).",
+    "hemoptysis": "Coughing up blood.",
+    "vomique": "Sudden coughing up of a large amount of pus or fluid.",
+    "tb_contact": "Contact with a person with tuberculosis or a long-lasting cough.",
+    "dysphagia": "Difficulty swallowing, with its own start date, onset mode, degree (minimal, important, unable to swallow), site and course. Regurgitation and heartburn are 'heartburn_regurgitation'.",
+    "heartburn_regurgitation": "Burning behind the breastbone, acid or food coming back up, painful belching, excess saliva.",
+    "jaundice": "Yellow eyes or skin, dark urine, pale stools.",
+    "vomit_details": "Details of vomiting: circumstance of onset, time (morning, after meals, early or late), number and quantity, nature (food, bile, watery, blood, fecal, foreign bodies).",
+    "diarrhea": "Diarrhea: start (acute or chronic), number per 24 hours, time (morning, after meals, night), colour, consistency, abnormal elements, accompanying signs (abdominal pain, vomiting).",
+    "constipation": "Constipation: start, stool aspect (hard, dry), interval between stools, accompanying signs (bloating).",
+    "hematemesis": "Vomiting of blood.",
+    "rectal_bleeding": "Blood from the rectum or in the stool (red blood, black stool).",
+    "water_food_exposure": "Source of drinking water, suspect food, other sick people around the patient.",
+    "cycle_anomalies": "Change in the rhythm of the periods: spaniomenorrhea, oligomenorrhea, amenorrhea, painful periods. Heavy periods or bleeding between periods are 'abnormal_bleeding'.",
+    "contraception_effects": "Effects felt under contraception: pain, nausea, weight change, hair or skin changes.",
+    "breast_symptoms": "Breast pain, lump or discharge.",
+    "dysuria_burning": "Pain or burning when urinating, difficulty urinating.",
+    "urinary_frequency": "Needing to urinate very often (pollakiuria), including at night.",
+    "urine_volume_change": "Much less (oliguria, anuria) or much more urine than usual.",
+    "urinary_incontinence": "Involuntary loss of urine.",
+    "hematuria": "Blood in the urine.",
+    "pyuria": "Cloudy or purulent urine.",
+    "loin_pain": "Pain in the lower back sides (lumbar fossae), spreading or not toward the groin.",
+    "urinary_stream": "Weak or interrupted urine stream, difficulty starting, feeling of incomplete emptying.",
+    "genital_symptoms": "Male genital symptoms: pain, swelling or discharge at the testicle or penis. Vaginal symptoms are 'vaginal_discharge'.",
+    "tinnitus": "Ringing or buzzing in the ears.",
+    "visual_scotoma": "Dark spots or patches in the field of vision.",
+    "nosebleed": "Nosebleeds (epistaxis).",
+    "gum_bleeding": "Bleeding from the gums.",
+    "easy_bruising": "Bruises or small red or purple spots on the skin without clear cause.",
+    "pallor": "Patient or relatives notice unusual paleness.",
+    "swollen_lymph_nodes": "Lumps felt in the neck, armpits or groin.",
+    "mood_behavior_changes": "Change in mood or behaviour: sadness, anxiety, irritability, agitation, personality change.",
+    "memory_problems": "Forgetting recent or old events.",
+    "confusion": "Confusion while awake: slowed answers, delirium, losing track of time, place or people. Brief loss of consciousness is 'fainting'; convulsions are 'seizures'.",
+    "speech_language_trouble": "Trouble speaking, finding words or understanding.",
+    "sphincter_disorders": "Loss of control of urine or stool, or retention.",
+    "sexual_genital_disorders": "Sexual or genital function disorders.",
+    "gait_balance_problems": "Trouble walking, balance problems, staggering or falls.",
+    "lesion_onset_evolution": "Skin lesion history: first appearance, duration, change in size, shape, colour or number, spread, recurrence and healing.",
+    "skin_rash": "Rash or eruption: appearance, distribution, spread, duration, recurrence and associated symptoms.",
+    "pruritus": "Itching: site, severity, timing, generalized or localized pattern, and effect on sleep.",
+    "skin_lesion": "Mole, lump, ulcer, blister or other lesion: site, number, size/change, colour, border, bleeding, crusting or non-healing.",
+    "skin_pain_tenderness": "Skin pain, tenderness, burning or sensitivity.",
+    "hair_nail_changes": "Hair loss or change in hair growth; nail colour, shape, thickness, brittleness or separation.",
+    "photosensitivity": "Skin reaction to sunlight or other light exposure.",
+    "skin_infection_exposure": "Recent contact with affected people, animals, insects, plants, new products, cosmetics or occupational irritants.",
+    "ear_pain": "Ear pain: side, depth, onset, severity, triggers and associated symptoms.",
+    "hearing_loss": "Reduced or altered hearing: one or both ears, sudden or gradual onset, constant or intermittent.",
+    "ear_discharge": "Fluid, pus or blood coming from the ear: side, colour, amount, smell and duration.",
+    "ear_fullness_pressure": "Blocked ear, pressure or popping sensation.",
+    "nasal_obstruction": "Blocked nose: one or both sides, persistent or intermittent, and effect on sleep or smell.",
+    "rhinorrhea": "Runny nose: clear, coloured or bloody discharge, amount, duration and triggers.",
+    "sneezing_nasal_itch": "Sneezing, nasal itching or allergy-like nasal symptoms.",
+    "sinus_pain_pressure": "Facial or sinus pressure/pain: site, duration, relation to bending and nasal symptoms.",
+    "sore_throat": "Throat pain or irritation: onset, swallowing relation and associated fever or cough.",
+    "voice_change_hoarseness": "Hoarseness, voice fatigue, loss or change of voice: duration and progression.",
+    "swallowing_throat_symptoms": "Throat-level difficulty or pain when swallowing, choking episodes or sensation of something stuck; distinguish from esophageal dysphagia.",
+    "snoring_sleep_breathing": "Snoring, witnessed pauses in breathing during sleep, gasping or daytime sleepiness.",
+    "eye_pain": "Eye pain or ache: one or both eyes, onset, severity and associated symptoms.",
+    "eye_redness": "Redness of one or both eyes, onset, discharge and associated pain or visual change.",
+    "photophobia": "Sensitivity or pain triggered by light.",
+    "eye_discharge": "Eye discharge or crusting: colour, amount, one or both eyes and timing.",
+    "floaters_flashes": "New floaters, flashes of light, curtain/shadow or missing area in the visual field.",
+    "eye_trauma_exposure": "Eye injury, foreign body, chemical splash, recent procedure or exposure.",
+    "contact_lens_use": "Contact lens use, type, wearing schedule, overnight use and hygiene/cleaning practices.",
+    "joint_pain": "Joint pain: specific joint(s), number, symmetry, onset, severity, character and radiation.",
+    "joint_swelling": "Joint swelling: site, onset, duration, recurrence and whether one or multiple joints are affected.",
+    "morning_stiffness": "Morning or post-rest stiffness: duration and whether movement improves it.",
+    "joint_redness_warmth": "Joint redness or warmth and whether it occurs with swelling or fever.",
+    "back_pain": "Neck or back pain: level, radiation, onset, relation to movement/rest and night symptoms.",
+    "muscle_pain_weakness": "Muscle pain, cramps, tenderness or weakness and affected areas.",
+    "trauma_injury": "Recent or previous injury, fall, accident, overuse or repetitive activity; mechanism and date.",
+    "mobility_function_limit": "Difficulty moving, walking, bearing weight, gripping, dressing or performing usual activities.",
+    "joint_deformity_instability": "Visible deformity, locking, clicking, giving-way or instability of a joint.",
+    "polyuria": "Passing urine more often or in larger amounts than usual, including at night.",
+    "polydipsia": "Excessive thirst or unusually increased fluid intake.",
+    "polyphagia": "Unusually increased hunger or appetite.",
+    "heat_cold_intolerance": "Unusual sensitivity to heat or cold compared with usual conditions.",
+    "sweating_changes": "Excessive sweating, reduced sweating or change in sweating pattern.",
+    "tremor": "Involuntary shaking: body part, at rest or with movement, timing and triggers.",
+    "neck_thyroid_swelling": "Neck swelling or lump, especially in the thyroid area; change in size, pain, swallowing or breathing effects.",
+    "glucose_symptoms": "Episodes suggestive of low or high blood glucose as described by the patient, including sweating, shakiness, hunger, confusion, thirst or frequent urination; record patient wording and measured glucose if available.",
+    "endocrine_growth_changes": "Unusual change in growth, height, body proportions or pubertal development, when relevant to age.",
+    "endocrine_reproductive_changes": "Change in libido, erectile function, menstrual pattern or fertility concerns when relevant to the endocrine complaint.",
+    "diplopia": "Double vision, whether constant or intermittent, and whether it resolves when either eye is covered.",
+    "headache": "Headache occurring with the eye complaint; timing and associated visual or neurological symptoms.",
+    "other_symptom": "A patient-described symptom not represented by another available field; label identifies the symptom and value preserves the patient's description."
+  },
+  "x-field-groups": {
+    "_how_to_read": "Key = general field (screening). Value = specific fields of the same topic. Label the same words with ONE field: the most specific one that exists (R13). A required general field counts as collected when one of its specific fields is reported (R14).",
+    "stool_changes": [
+      "diarrhea",
+      "constipation",
+      "rectal_bleeding"
+    ],
+    "nausea_vomiting": [
+      "vomit_details",
+      "hematemesis"
+    ],
+    "urinary_symptoms": [
+      "dysuria_burning",
+      "urinary_frequency",
+      "urine_volume_change",
+      "urinary_incontinence",
+      "hematuria",
+      "pyuria",
+      "urinary_stream"
+    ],
+    "abnormal_bleeding": [
+      "nosebleed",
+      "gum_bleeding",
+      "rectal_bleeding",
+      "hematemesis",
+      "hematuria"
+    ],
+    "menstrual_changes": [
+      "cycle_anomalies"
+    ],
+    "cough": [
+      "hemoptysis"
+    ],
+    "shortness_of_breath": [
+      "effort_tolerance"
+    ]
+  },
+  "x-categories": {
+    "general_medicine": {
+      "label": "Médecine générale",
+      "optional": [
+        "appetite_weight_change",
+        "character",
+        "cough",
+        "family_occurrence",
+        "fatigue",
+        "frequency",
+        "impact_daily_life",
+        "location",
+        "medication_adherence",
+        "onset_mode",
+        "other_symptom",
+        "previous_episodes",
+        "radiation",
+        "recent_measurements",
+        "relieving_factors",
+        "time_of_day",
+        "triggers"
+      ],
+      "priority": [
+        "chief_complaint",
+        "onset_duration",
+        "severity",
+        "progression",
+        "fever",
+        "associated_symptoms",
+        "treatments_taken",
+        "red_flags"
+      ]
+    },
+    "cardiology": {
+      "label": "Cardiologie",
+      "optional": [
+        "cough",
+        "effort_tolerance",
+        "family_occurrence",
+        "frequency",
+        "hemoptysis",
+        "impact_daily_life",
+        "leg_swelling",
+        "location",
+        "medication_adherence",
+        "onset_mode",
+        "other_symptom",
+        "previous_episodes",
+        "progression",
+        "radiation",
+        "recent_measurements",
+        "relieving_factors",
+        "time_of_day"
+      ],
+      "priority": [
+        "chief_complaint",
+        "onset_duration",
+        "severity",
+        "character",
+        "triggers",
+        "palpitations",
+        "shortness_of_breath",
+        "fainting",
+        "associated_symptoms",
+        "treatments_taken",
+        "red_flags"
+      ]
+    },
+    "neurology": {
+      "label": "Neurologie",
+      "optional": [
+        "confusion",
+        "fainting",
+        "family_occurrence",
+        "frequency",
+        "gait_balance_problems",
+        "head_injury",
+        "impact_daily_life",
+        "medication_adherence",
+        "memory_problems",
+        "mood_behavior_changes",
+        "onset_mode",
+        "other_symptom",
+        "previous_episodes",
+        "progression",
+        "recent_measurements",
+        "relieving_factors",
+        "seizures",
+        "sexual_genital_disorders",
+        "speech_language_trouble",
+        "sphincter_disorders",
+        "time_of_day",
+        "triggers"
+      ],
+      "priority": [
+        "chief_complaint",
+        "location",
+        "onset_duration",
+        "severity",
+        "character",
+        "dizziness",
+        "weakness_or_numbness",
+        "vision_changes",
+        "associated_symptoms",
+        "treatments_taken",
+        "red_flags"
+      ]
+    },
+    "gastroenterology": {
+      "label": "Gastro-entérologie",
+      "optional": [
+        "appetite_weight_change",
+        "character",
+        "constipation",
+        "diarrhea",
+        "dysphagia",
+        "family_occurrence",
+        "frequency",
+        "heartburn_regurgitation",
+        "hematemesis",
+        "impact_daily_life",
+        "jaundice",
+        "medication_adherence",
+        "onset_mode",
+        "other_symptom",
+        "previous_episodes",
+        "progression",
+        "radiation",
+        "recent_measurements",
+        "rectal_bleeding",
+        "relieving_factors",
+        "time_of_day",
+        "triggers",
+        "vomit_details",
+        "water_food_exposure"
+      ],
+      "priority": [
+        "chief_complaint",
+        "location",
+        "onset_duration",
+        "severity",
+        "relation_to_meals",
+        "nausea_vomiting",
+        "stool_changes",
+        "associated_symptoms",
+        "treatments_taken",
+        "red_flags"
+      ]
+    },
+    "pulmonology": {
+      "label": "Pneumologie",
+      "optional": [
+        "character",
+        "effort_tolerance",
+        "exposure",
+        "family_occurrence",
+        "frequency",
+        "hemoptysis",
+        "impact_daily_life",
+        "location",
+        "medication_adherence",
+        "onset_mode",
+        "other_symptom",
+        "previous_episodes",
+        "progression",
+        "radiation",
+        "recent_measurements",
+        "relieving_factors",
+        "sputum",
+        "tb_contact",
+        "time_of_day",
+        "triggers",
+        "vomique",
+        "wheezing"
+      ],
+      "priority": [
+        "chief_complaint",
+        "onset_duration",
+        "severity",
+        "cough",
+        "shortness_of_breath",
+        "fever",
+        "associated_symptoms",
+        "treatments_taken",
+        "red_flags"
+      ]
+    },
+    "gynecology": {
+      "label": "Gynécologie",
+      "optional": [
+        "breast_symptoms",
+        "character",
+        "contraception_effects",
+        "cycle_anomalies",
+        "family_occurrence",
+        "frequency",
+        "impact_daily_life",
+        "location",
+        "medication_adherence",
+        "onset_mode",
+        "other_symptom",
+        "previous_episodes",
+        "progression",
+        "radiation",
+        "recent_measurements",
+        "relieving_factors",
+        "time_of_day",
+        "triggers",
+        "urinary_symptoms",
+        "vaginal_discharge"
+      ],
+      "priority": [
+        "chief_complaint",
+        "onset_duration",
+        "severity",
+        "menstrual_changes",
+        "abnormal_bleeding",
+        "pregnancy_possibility",
+        "associated_symptoms",
+        "treatments_taken",
+        "red_flags"
+      ]
+    },
+    "urology": {
+      "label": "Urologie",
+      "optional": [
+        "character",
+        "family_occurrence",
+        "frequency",
+        "genital_symptoms",
+        "impact_daily_life",
+        "leg_swelling",
+        "location",
+        "loin_pain",
+        "medication_adherence",
+        "nausea_vomiting",
+        "onset_mode",
+        "other_symptom",
+        "previous_episodes",
+        "progression",
+        "pyuria",
+        "radiation",
+        "recent_measurements",
+        "relieving_factors",
+        "time_of_day",
+        "triggers",
+        "urinary_incontinence",
+        "urinary_stream",
+        "urinary_symptoms",
+        "urine_volume_change"
+      ],
+      "priority": [
+        "chief_complaint",
+        "onset_duration",
+        "severity",
+        "dysuria_burning",
+        "urinary_frequency",
+        "hematuria",
+        "fever",
+        "associated_symptoms",
+        "treatments_taken",
+        "red_flags"
+      ]
+    },
+    "dermatology": {
+      "label": "Dermatologie",
+      "optional": [
+        "appetite_weight_change",
+        "character",
+        "family_occurrence",
+        "fever",
+        "frequency",
+        "hair_nail_changes",
+        "impact_daily_life",
+        "lesion_onset_evolution",
+        "location",
+        "medication_adherence",
+        "onset_mode",
+        "other_symptom",
+        "photosensitivity",
+        "previous_episodes",
+        "progression",
+        "radiation",
+        "recent_measurements",
+        "relieving_factors",
+        "skin_infection_exposure",
+        "skin_lesion",
+        "skin_pain_tenderness",
+        "swollen_lymph_nodes",
+        "time_of_day",
+        "triggers"
+      ],
+      "priority": [
+        "chief_complaint",
+        "onset_duration",
+        "severity",
+        "associated_symptoms",
+        "treatments_taken",
+        "red_flags",
+        "skin_rash",
+        "pruritus"
+      ]
+    },
+    "ent": {
+      "label": "ORL (Oto-rhino-laryngologie)",
+      "optional": [
+        "character",
+        "dizziness",
+        "ear_discharge",
+        "ear_fullness_pressure",
+        "family_occurrence",
+        "fever",
+        "frequency",
+        "impact_daily_life",
+        "location",
+        "medication_adherence",
+        "nasal_obstruction",
+        "onset_mode",
+        "other_symptom",
+        "previous_episodes",
+        "progression",
+        "radiation",
+        "recent_measurements",
+        "relieving_factors",
+        "rhinorrhea",
+        "sinus_pain_pressure",
+        "sneezing_nasal_itch",
+        "snoring_sleep_breathing",
+        "sore_throat",
+        "swallowing_throat_symptoms",
+        "swollen_lymph_nodes",
+        "time_of_day",
+        "tinnitus",
+        "triggers",
+        "voice_change_hoarseness"
+      ],
+      "priority": [
+        "chief_complaint",
+        "onset_duration",
+        "severity",
+        "associated_symptoms",
+        "treatments_taken",
+        "red_flags",
+        "ear_pain",
+        "hearing_loss"
+      ]
+    },
+    "ophthalmology": {
+      "label": "Ophtalmologie",
+      "optional": [
+        "character",
+        "contact_lens_use",
+        "diplopia",
+        "dizziness",
+        "eye_discharge",
+        "eye_redness",
+        "eye_trauma_exposure",
+        "family_occurrence",
+        "floaters_flashes",
+        "frequency",
+        "headache",
+        "impact_daily_life",
+        "location",
+        "medication_adherence",
+        "onset_mode",
+        "other_symptom",
+        "photophobia",
+        "previous_episodes",
+        "progression",
+        "radiation",
+        "recent_measurements",
+        "relieving_factors",
+        "time_of_day",
+        "triggers",
+        "visual_scotoma"
+      ],
+      "priority": [
+        "chief_complaint",
+        "onset_duration",
+        "severity",
+        "associated_symptoms",
+        "treatments_taken",
+        "red_flags",
+        "vision_changes",
+        "eye_pain"
+      ]
+    },
+    "orthopedics_rheumatology": {
+      "label": "Orthopédie / Rhumatologie",
+      "optional": [
+        "back_pain",
+        "character",
+        "family_occurrence",
+        "fever",
+        "frequency",
+        "gait_balance_problems",
+        "impact_daily_life",
+        "joint_deformity_instability",
+        "joint_redness_warmth",
+        "joint_swelling",
+        "location",
+        "medication_adherence",
+        "morning_stiffness",
+        "muscle_pain_weakness",
+        "onset_mode",
+        "other_symptom",
+        "previous_episodes",
+        "progression",
+        "radiation",
+        "recent_measurements",
+        "relieving_factors",
+        "time_of_day",
+        "trauma_injury",
+        "triggers",
+        "weakness_or_numbness"
+      ],
+      "priority": [
+        "chief_complaint",
+        "onset_duration",
+        "severity",
+        "associated_symptoms",
+        "treatments_taken",
+        "red_flags",
+        "joint_pain",
+        "mobility_function_limit"
+      ]
+    },
+    "endocrinology": {
+      "label": "Endocrinologie",
+      "optional": [
+        "character",
+        "endocrine_growth_changes",
+        "endocrine_reproductive_changes",
+        "family_occurrence",
+        "frequency",
+        "glucose_symptoms",
+        "hair_nail_changes",
+        "heat_cold_intolerance",
+        "impact_daily_life",
+        "location",
+        "medication_adherence",
+        "neck_thyroid_swelling",
+        "onset_mode",
+        "other_symptom",
+        "palpitations",
+        "polydipsia",
+        "polyphagia",
+        "polyuria",
+        "previous_episodes",
+        "progression",
+        "radiation",
+        "recent_measurements",
+        "relieving_factors",
+        "sweating_changes",
+        "time_of_day",
+        "tremor",
+        "triggers",
+        "vision_changes"
+      ],
+      "priority": [
+        "chief_complaint",
+        "onset_duration",
+        "severity",
+        "associated_symptoms",
+        "treatments_taken",
+        "red_flags",
+        "appetite_weight_change",
+        "fatigue"
+      ]
+    }
+  },
+  "x-optional-policy": "Fields with higher priority should be asked earlier. Priority is an interview-ordering aid, not a completion gate. Optional fields (including other_symptom) are asked only when their machine-readable x-optional-triggers[*].when condition matches. Each condition names the source field, operator, expected value, and action. A conversation may close as completed, escalated, incomplete, or abandoned regardless of unanswered priority fields or checklist state.",
+  "x-optional-triggers": {
+    "appetite_weight_change": {
+      "kind": "conditional",
+      "text": "the patient mentions eating less or more, or weight change",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "appetite",
+          "weight"
+        ],
+        "action": "ask"
+      }
+    },
+    "breast_symptoms": {
+      "kind": "conditional",
+      "text": "the patient mentions breast pain, lump or discharge",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "breast"
+        ],
+        "action": "ask"
+      }
+    },
+    "character": {
+      "kind": "conditional",
+      "text": "a pain or sensation is described without saying what it feels like",
+      "when": {
+        "field": "chief_complaint",
+        "operator": "contains_any",
+        "expected": [
+          "character"
+        ],
+        "action": "ask"
+      }
+    },
+    "confusion": {
+      "kind": "conditional",
+      "text": "the patient mentions confusion, slowed answers or delirium",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "confusion"
+        ],
+        "action": "ask"
+      }
+    },
+    "constipation": {
+      "kind": "conditional",
+      "text": "the first reported item of constipation has details 'partial' or no details flag (x-detail-minimums); asked once, as a follow_up",
+      "when": {
+        "field": "constipation",
+        "operator": "details_is",
+        "expected": "partial",
+        "action": "ask"
+      },
+      "ask_kind": "follow_up"
+    },
+    "contraception_effects": {
+      "kind": "conditional",
+      "text": "patient.female_profile.contraception is present and is not 'Aucune'",
+      "when": {
+        "field": "patient.female_profile.contraception",
+        "operator": "profile_value_present",
+        "expected": [
+          "Aucune"
+        ],
+        "action": "ask"
+      }
+    },
+    "cough": {
+      "kind": "conditional",
+      "text": "the patient mentions coughing",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "cough"
+        ],
+        "action": "ask"
+      }
+    },
+    "cycle_anomalies": {
+      "kind": "conditional",
+      "text": "menstrual_changes is reported",
+      "when": {
+        "field": "menstrual_changes",
+        "operator": "status_is",
+        "expected": "reported",
+        "action": "ask"
+      }
+    },
+    "diarrhea": {
+      "kind": "conditional",
+      "text": "the first reported item of diarrhea has details 'partial' or no details flag (x-detail-minimums); asked once, as a follow_up",
+      "when": {
+        "field": "diarrhea",
+        "operator": "details_is",
+        "expected": "partial",
+        "action": "ask"
+      },
+      "ask_kind": "follow_up"
+    },
+    "dysphagia": {
+      "kind": "conditional",
+      "text": "the patient mentions difficulty swallowing",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "dysphagia"
+        ],
+        "action": "ask"
+      }
+    },
+    "effort_tolerance": {
+      "kind": "conditional",
+      "text": "shortness_of_breath is reported",
+      "when": {
+        "field": "shortness_of_breath",
+        "operator": "status_is",
+        "expected": "reported",
+        "action": "ask"
+      }
+    },
+    "exposure": {
+      "kind": "conditional",
+      "text": "the patient mentions smoke, dust, allergens, sick contacts or travel",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "exposure"
+        ],
+        "action": "ask"
+      }
+    },
+    "fainting": {
+      "kind": "conditional",
+      "text": "the patient mentions fainting or almost fainting",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "fainting"
+        ],
+        "action": "ask"
+      }
+    },
+    "family_occurrence": {
+      "kind": "conditional",
+      "text": "a hereditary condition appears in the profile or in the answers, and patient.family_history does not say which relatives have it",
+      "when": {
+        "field": "patient.family_history",
+        "operator": "is_present",
+        "expected": true,
+        "action": "ask"
+      }
+    },
+    "fatigue": {
+      "kind": "conditional",
+      "text": "the patient mentions tiredness, exhaustion or lack of energy",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "fatigue"
+        ],
+        "action": "ask"
+      }
+    },
+    "fever": {
+      "kind": "conditional",
+      "text": "the patient mentions fever, chills or heat",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "fever"
+        ],
+        "action": "ask"
+      }
+    },
+    "frequency": {
+      "kind": "conditional",
+      "text": "the patient says it comes and goes",
+      "when": {
+        "field": "chief_complaint",
+        "operator": "contains_any",
+        "expected": [
+          "frequency"
+        ],
+        "action": "ask"
+      }
+    },
+    "gait_balance_problems": {
+      "kind": "conditional",
+      "text": "the patient mentions trouble walking, balance problems or falls",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "gait",
+          "balance"
+        ],
+        "action": "ask"
+      }
+    },
+    "genital_symptoms": {
+      "kind": "conditional",
+      "text": "a male patient mentions testicle or penis symptoms",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "genital"
+        ],
+        "action": "ask"
+      }
+    },
+    "gum_bleeding": {
+      "kind": "conditional",
+      "text": "the patient mentions bleeding gums",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "gum",
+          "bleeding"
+        ],
+        "action": "ask"
+      }
+    },
+    "head_injury": {
+      "kind": "conditional",
+      "text": "the patient mentions a blow to the head or a fall",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "head",
+          "injury"
+        ],
+        "action": "ask"
+      }
+    },
+    "heartburn_regurgitation": {
+      "kind": "conditional",
+      "text": "the patient mentions burning behind the breastbone or food coming back up",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "heartburn",
+          "regurgitation"
+        ],
+        "action": "ask"
+      }
+    },
+    "hematemesis": {
+      "kind": "conditional",
+      "text": "the patient mentions vomiting blood",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "hematemesis"
+        ],
+        "action": "ask"
+      }
+    },
+    "hematuria": {
+      "kind": "conditional",
+      "text": "the patient mentions blood in the urine",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "hematuria"
+        ],
+        "action": "ask"
+      }
+    },
+    "hemoptysis": {
+      "kind": "conditional",
+      "text": "the patient mentions blood when coughing",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "hemoptysis"
+        ],
+        "action": "ask"
+      }
+    },
+    "impact_daily_life": {
+      "kind": "conditional",
+      "text": "the patient says it disturbs sleep, work, eating or daily tasks",
+      "when": {
+        "field": "chief_complaint",
+        "operator": "contains_any",
+        "expected": [
+          "impact",
+          "daily",
+          "life"
+        ],
+        "action": "ask"
+      }
+    },
+    "jaundice": {
+      "kind": "conditional",
+      "text": "yellow eyes or skin, dark urine or pale stools are mentioned",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "jaundice"
+        ],
+        "action": "ask"
+      }
+    },
+    "leg_swelling": {
+      "kind": "conditional",
+      "text": "the patient mentions swollen ankles or legs",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "leg",
+          "swelling"
+        ],
+        "action": "ask"
+      }
+    },
+    "location": {
+      "kind": "conditional",
+      "text": "a pain or a symptom is mentioned without saying where in the body",
+      "when": {
+        "field": "chief_complaint",
+        "operator": "contains_any",
+        "expected": [
+          "location"
+        ],
+        "action": "ask"
+      }
+    },
+    "loin_pain": {
+      "kind": "conditional",
+      "text": "the patient mentions lower back pain",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "loin"
+        ],
+        "action": "ask"
+      }
+    },
+    "medication_adherence": {
+      "kind": "conditional",
+      "text": "the profile lists a regular medication and the complaint concerns the condition it treats",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "medication",
+          "adherence"
+        ],
+        "action": "ask"
+      }
+    },
+    "memory_problems": {
+      "kind": "conditional",
+      "text": "the patient mentions forgetting",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "memory"
+        ],
+        "action": "ask"
+      }
+    },
+    "mood_behavior_changes": {
+      "kind": "conditional",
+      "text": "the patient mentions sadness, anxiety, irritability or personality change, or the profile lists a mood or psychiatric condition",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "mood",
+          "behavior"
+        ],
+        "action": "ask"
+      }
+    },
+    "nausea_vomiting": {
+      "kind": "conditional",
+      "text": "the patient mentions nausea or vomiting",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "nausea",
+          "vomiting"
+        ],
+        "action": "ask"
+      }
+    },
+    "nosebleed": {
+      "kind": "conditional",
+      "text": "the patient mentions nosebleeds",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "nosebleed"
+        ],
+        "action": "ask"
+      }
+    },
+    "onset_mode": {
+      "kind": "conditional",
+      "text": "onset_duration is reported (the onset of the chief complaint is known)",
+      "when": {
+        "field": "onset_duration",
+        "operator": "status_is",
+        "expected": "reported",
+        "action": "ask"
+      }
+    },
+    "pallor": {
+      "kind": "conditional",
+      "text": "the patient or relatives mention paleness",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "pallor"
+        ],
+        "action": "ask"
+      }
+    },
+    "previous_episodes": {
+      "kind": "conditional",
+      "text": "the patient says it happened before, or the profile shows the same problem",
+      "when": {
+        "field": "chief_complaint",
+        "operator": "contains_any",
+        "expected": [
+          "previous",
+          "episodes"
+        ],
+        "action": "ask"
+      }
+    },
+    "progression": {
+      "kind": "conditional",
+      "text": "the patient says it is getting better or worse",
+      "when": {
+        "field": "chief_complaint",
+        "operator": "contains_any",
+        "expected": [
+          "progression"
+        ],
+        "action": "ask"
+      }
+    },
+    "pyuria": {
+      "kind": "conditional",
+      "text": "the patient mentions cloudy urine",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "pyuria"
+        ],
+        "action": "ask"
+      }
+    },
+    "radiation": {
+      "kind": "conditional",
+      "text": "the complaint is a pain and the patient says it spreads to another place",
+      "when": {
+        "field": "chief_complaint",
+        "operator": "contains_any",
+        "expected": [
+          "radiation"
+        ],
+        "action": "ask"
+      }
+    },
+    "recent_measurements": {
+      "kind": "conditional",
+      "text": "the profile lists hypertension as a chronic or current condition",
+      "when": {
+        "field": "chief_complaint",
+        "operator": "is_present",
+        "expected": true,
+        "action": "ask"
+      }
+    },
+    "rectal_bleeding": {
+      "kind": "conditional",
+      "text": "the patient mentions blood in the stool or black stool",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "rectal",
+          "bleeding"
+        ],
+        "action": "ask"
+      }
+    },
+    "relieving_factors": {
+      "kind": "conditional",
+      "text": "the patient says something makes it better",
+      "when": {
+        "field": "chief_complaint",
+        "operator": "contains_any",
+        "expected": [
+          "relieving",
+          "factors"
+        ],
+        "action": "ask"
+      }
+    },
+    "seizures": {
+      "kind": "conditional",
+      "text": "the patient mentions convulsions or lost awareness episodes",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "seizures"
+        ],
+        "action": "ask"
+      }
+    },
+    "severity": {
+      "kind": "conditional",
+      "text": "the complaint is a pain, or the patient says it is strong or weak",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "severity"
+        ],
+        "action": "ask"
+      }
+    },
+    "sexual_genital_disorders": {
+      "kind": "conditional",
+      "text": "the patient mentions sexual or genital function problems",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "sexual",
+          "genital",
+          "disorders"
+        ],
+        "action": "ask"
+      }
+    },
+    "speech_language_trouble": {
+      "kind": "conditional",
+      "text": "the patient mentions trouble speaking or understanding",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "speech",
+          "language",
+          "trouble"
+        ],
+        "action": "ask"
+      }
+    },
+    "sphincter_disorders": {
+      "kind": "conditional",
+      "text": "the patient mentions loss of control of urine or stool",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "sphincter",
+          "disorders"
+        ],
+        "action": "ask"
+      }
+    },
+    "sputum": {
+      "kind": "conditional",
+      "text": "the patient mentions phlegm",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "sputum"
+        ],
+        "action": "ask"
+      }
+    },
+    "swollen_lymph_nodes": {
+      "kind": "conditional",
+      "text": "the patient mentions lumps in the neck, armpit or groin",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "swollen",
+          "lymph",
+          "nodes"
+        ],
+        "action": "ask"
+      }
+    },
+    "tb_contact": {
+      "kind": "conditional",
+      "text": "long-lasting cough, weight loss or night sweats are reported",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "contact"
+        ],
+        "action": "ask"
+      }
+    },
+    "time_of_day": {
+      "kind": "conditional",
+      "text": "the patient says it is worse at a certain time (morning, after meals, night)",
+      "when": {
+        "field": "chief_complaint",
+        "operator": "contains_any",
+        "expected": [
+          "time",
+          "day"
+        ],
+        "action": "ask"
+      }
+    },
+    "triggers": {
+      "kind": "conditional",
+      "text": "the patient links it to effort, food, position, stress or an activity",
+      "when": {
+        "field": "chief_complaint",
+        "operator": "contains_any",
+        "expected": [
+          "triggers"
+        ],
+        "action": "ask"
+      }
+    },
+    "urinary_incontinence": {
+      "kind": "conditional",
+      "text": "the patient mentions leaking urine",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "urinary",
+          "incontinence"
+        ],
+        "action": "ask"
+      }
+    },
+    "urinary_stream": {
+      "kind": "conditional",
+      "text": "the patient mentions a weak stream or difficulty starting",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "urinary",
+          "stream"
+        ],
+        "action": "ask"
+      }
+    },
+    "urinary_symptoms": {
+      "kind": "conditional",
+      "text": "the patient mentions any urinary problem",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "urinary"
+        ],
+        "action": "ask"
+      }
+    },
+    "urine_volume_change": {
+      "kind": "conditional",
+      "text": "the patient mentions much less or much more urine",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "urine",
+          "volume"
+        ],
+        "action": "ask"
+      }
+    },
+    "vaginal_discharge": {
+      "kind": "conditional",
+      "text": "the patient mentions discharge, itching or odour",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "vaginal",
+          "discharge"
+        ],
+        "action": "ask"
+      }
+    },
+    "visual_scotoma": {
+      "kind": "conditional",
+      "text": "the patient mentions dark spots in the vision",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "visual",
+          "scotoma"
+        ],
+        "action": "ask"
+      }
+    },
+    "vomique": {
+      "kind": "conditional",
+      "text": "the patient mentions coughing up a large amount of pus or fluid",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "vomique"
+        ],
+        "action": "ask"
+      }
+    },
+    "vomit_details": {
+      "kind": "conditional",
+      "text": "the first reported item of vomit_details has details 'partial' or no details flag (x-detail-minimums); asked once, as a follow_up",
+      "when": {
+        "field": "vomit_details",
+        "operator": "details_is",
+        "expected": "partial",
+        "action": "ask"
+      },
+      "ask_kind": "follow_up"
+    },
+    "water_food_exposure": {
+      "kind": "conditional",
+      "text": "diarrhea or vomit_details is reported",
+      "when": {
+        "field": "chief_complaint",
+        "operator": "is_present",
+        "expected": true,
+        "action": "ask"
+      }
+    },
+    "wheezing": {
+      "kind": "conditional",
+      "text": "the patient mentions whistling when breathing",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "wheezing"
+        ],
+        "action": "ask"
+      }
+    },
+    "lesion_onset_evolution": {
+      "kind": "conditional",
+      "text": "the patient mentions a skin lesion or eruption and its appearance or evolution is not yet clear",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "lesion",
+          "onset",
+          "evolution"
+        ],
+        "action": "ask"
+      }
+    },
+    "skin_rash": {
+      "kind": "conditional",
+      "text": "the patient mentions a rash or skin eruption",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "skin",
+          "rash"
+        ],
+        "action": "ask"
+      }
+    },
+    "pruritus": {
+      "kind": "conditional",
+      "text": "the patient mentions itching",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "pruritus"
+        ],
+        "action": "ask"
+      }
+    },
+    "skin_lesion": {
+      "kind": "conditional",
+      "text": "the patient mentions a mole, lump, blister, ulcer or other skin lesion",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "skin",
+          "lesion"
+        ],
+        "action": "ask"
+      }
+    },
+    "skin_pain_tenderness": {
+      "kind": "conditional",
+      "text": "the patient mentions skin pain, tenderness or burning",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "skin",
+          "tenderness"
+        ],
+        "action": "ask"
+      }
+    },
+    "hair_nail_changes": {
+      "kind": "conditional",
+      "text": "the patient mentions hair loss or a nail change",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "hair",
+          "nail"
+        ],
+        "action": "ask"
+      }
+    },
+    "photosensitivity": {
+      "kind": "conditional",
+      "text": "the patient mentions a skin reaction to sunlight or light",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "photosensitivity"
+        ],
+        "action": "ask"
+      }
+    },
+    "skin_infection_exposure": {
+      "kind": "conditional",
+      "text": "the patient mentions a possible skin contact, bite, irritant or infection exposure",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "skin",
+          "infection",
+          "exposure"
+        ],
+        "action": "ask"
+      }
+    },
+    "ear_pain": {
+      "kind": "conditional",
+      "text": "the patient mentions ear pain",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "ear"
+        ],
+        "action": "ask"
+      }
+    },
+    "hearing_loss": {
+      "kind": "conditional",
+      "text": "the patient mentions reduced or altered hearing",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "hearing",
+          "loss"
+        ],
+        "action": "ask"
+      }
+    },
+    "ear_discharge": {
+      "kind": "conditional",
+      "text": "the patient mentions fluid or blood from the ear",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "ear",
+          "discharge"
+        ],
+        "action": "ask"
+      }
+    },
+    "ear_fullness_pressure": {
+      "kind": "conditional",
+      "text": "the patient mentions a blocked or pressured ear",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "ear",
+          "fullness",
+          "pressure"
+        ],
+        "action": "ask"
+      }
+    },
+    "nasal_obstruction": {
+      "kind": "conditional",
+      "text": "the patient mentions a blocked nose",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "nasal",
+          "obstruction"
+        ],
+        "action": "ask"
+      }
+    },
+    "rhinorrhea": {
+      "kind": "conditional",
+      "text": "the patient mentions a runny nose or nasal discharge",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "rhinorrhea"
+        ],
+        "action": "ask"
+      }
+    },
+    "sneezing_nasal_itch": {
+      "kind": "conditional",
+      "text": "the patient mentions sneezing or nasal itching",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "sneezing",
+          "nasal",
+          "itch"
+        ],
+        "action": "ask"
+      }
+    },
+    "sinus_pain_pressure": {
+      "kind": "conditional",
+      "text": "the patient mentions facial or sinus pressure/pain",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "sinus",
+          "pressure"
+        ],
+        "action": "ask"
+      }
+    },
+    "sore_throat": {
+      "kind": "conditional",
+      "text": "the patient mentions throat pain or irritation",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "sore",
+          "throat"
+        ],
+        "action": "ask"
+      }
+    },
+    "voice_change_hoarseness": {
+      "kind": "conditional",
+      "text": "the patient mentions hoarseness or voice change",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "voice",
+          "hoarseness"
+        ],
+        "action": "ask"
+      }
+    },
+    "swallowing_throat_symptoms": {
+      "kind": "conditional",
+      "text": "the patient mentions throat-level swallowing difficulty, choking or a stuck sensation",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "swallowing",
+          "throat"
+        ],
+        "action": "ask"
+      }
+    },
+    "snoring_sleep_breathing": {
+      "kind": "conditional",
+      "text": "the patient mentions snoring, witnessed pauses in sleep breathing or gasping",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "snoring",
+          "sleep",
+          "breathing"
+        ],
+        "action": "ask"
+      }
+    },
+    "eye_pain": {
+      "kind": "conditional",
+      "text": "the patient mentions eye pain",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "eye"
+        ],
+        "action": "ask"
+      }
+    },
+    "eye_redness": {
+      "kind": "conditional",
+      "text": "the patient mentions a red eye",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "eye",
+          "redness"
+        ],
+        "action": "ask"
+      }
+    },
+    "photophobia": {
+      "kind": "conditional",
+      "text": "the patient mentions sensitivity to light",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "photophobia"
+        ],
+        "action": "ask"
+      }
+    },
+    "eye_discharge": {
+      "kind": "conditional",
+      "text": "the patient mentions eye discharge or crusting",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "eye",
+          "discharge"
+        ],
+        "action": "ask"
+      }
+    },
+    "floaters_flashes": {
+      "kind": "conditional",
+      "text": "the patient mentions floaters, flashes or a shadow in vision",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "floaters",
+          "flashes"
+        ],
+        "action": "ask"
+      }
+    },
+    "eye_trauma_exposure": {
+      "kind": "conditional",
+      "text": "the patient mentions eye injury, foreign body, chemical exposure or recent eye procedure",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "eye",
+          "trauma",
+          "exposure"
+        ],
+        "action": "ask"
+      }
+    },
+    "contact_lens_use": {
+      "kind": "conditional",
+      "text": "the patient mentions contact lens use",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "contact",
+          "lens"
+        ],
+        "action": "ask"
+      }
+    },
+    "joint_pain": {
+      "kind": "conditional",
+      "text": "the patient mentions pain in a joint",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "joint"
+        ],
+        "action": "ask"
+      }
+    },
+    "joint_swelling": {
+      "kind": "conditional",
+      "text": "the patient mentions a swollen joint",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "joint",
+          "swelling"
+        ],
+        "action": "ask"
+      }
+    },
+    "morning_stiffness": {
+      "kind": "conditional",
+      "text": "the patient mentions stiffness after waking or resting",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "morning",
+          "stiffness"
+        ],
+        "action": "ask"
+      }
+    },
+    "joint_redness_warmth": {
+      "kind": "conditional",
+      "text": "the patient mentions a red or warm joint",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "joint",
+          "redness",
+          "warmth"
+        ],
+        "action": "ask"
+      }
+    },
+    "back_pain": {
+      "kind": "conditional",
+      "text": "the patient mentions neck or back pain",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "back"
+        ],
+        "action": "ask"
+      }
+    },
+    "muscle_pain_weakness": {
+      "kind": "conditional",
+      "text": "the patient mentions muscle pain, cramps or weakness",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "muscle",
+          "weakness"
+        ],
+        "action": "ask"
+      }
+    },
+    "trauma_injury": {
+      "kind": "conditional",
+      "text": "the patient mentions a recent or previous injury, fall or repetitive strain",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "trauma",
+          "injury"
+        ],
+        "action": "ask"
+      }
+    },
+    "mobility_function_limit": {
+      "kind": "conditional",
+      "text": "the patient mentions difficulty moving or performing usual activities",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "mobility",
+          "function",
+          "limit"
+        ],
+        "action": "ask"
+      }
+    },
+    "joint_deformity_instability": {
+      "kind": "conditional",
+      "text": "the patient mentions joint deformity, locking, clicking or giving-way",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "joint",
+          "deformity",
+          "instability"
+        ],
+        "action": "ask"
+      }
+    },
+    "polyuria": {
+      "kind": "conditional",
+      "text": "the patient mentions unusually frequent or large-volume urination",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "polyuria"
+        ],
+        "action": "ask"
+      }
+    },
+    "polydipsia": {
+      "kind": "conditional",
+      "text": "the patient mentions excessive thirst",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "polydipsia"
+        ],
+        "action": "ask"
+      }
+    },
+    "polyphagia": {
+      "kind": "conditional",
+      "text": "the patient mentions unusually increased hunger",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "polyphagia"
+        ],
+        "action": "ask"
+      }
+    },
+    "heat_cold_intolerance": {
+      "kind": "conditional",
+      "text": "the patient mentions unusual sensitivity to heat or cold",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "heat",
+          "cold",
+          "intolerance"
+        ],
+        "action": "ask"
+      }
+    },
+    "sweating_changes": {
+      "kind": "conditional",
+      "text": "the patient mentions a change in sweating",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "sweating"
+        ],
+        "action": "ask"
+      }
+    },
+    "tremor": {
+      "kind": "conditional",
+      "text": "the patient mentions shaking or tremor",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "tremor"
+        ],
+        "action": "ask"
+      }
+    },
+    "neck_thyroid_swelling": {
+      "kind": "conditional",
+      "text": "the patient mentions a neck lump or swelling",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "neck",
+          "thyroid",
+          "swelling"
+        ],
+        "action": "ask"
+      }
+    },
+    "glucose_symptoms": {
+      "kind": "conditional",
+      "text": "the patient mentions episodes of shakiness, sweating, confusion, intense thirst or a glucose reading outside their usual range",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "glucose"
+        ],
+        "action": "ask"
+      }
+    },
+    "endocrine_growth_changes": {
+      "kind": "conditional",
+      "text": "the patient or caregiver mentions unusual growth or pubertal development",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "endocrine",
+          "growth"
+        ],
+        "action": "ask"
+      }
+    },
+    "endocrine_reproductive_changes": {
+      "kind": "conditional",
+      "text": "the patient mentions libido, erectile, menstrual or fertility changes relevant to the complaint",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "endocrine",
+          "reproductive"
+        ],
+        "action": "ask"
+      }
+    },
+    "diplopia": {
+      "kind": "conditional",
+      "text": "the patient mentions double vision",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "diplopia"
+        ],
+        "action": "ask"
+      }
+    },
+    "headache": {
+      "kind": "conditional",
+      "text": "the patient mentions headache with the eye complaint",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "headache"
+        ],
+        "action": "ask"
+      }
+    },
+    "tinnitus": {
+      "kind": "conditional",
+      "text": "the patient mentions ringing or buzzing in the ears",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "tinnitus"
+        ],
+        "action": "ask"
+      }
+    },
+    "dizziness": {
+      "kind": "conditional",
+      "text": "the patient mentions dizziness or vertigo",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "dizziness"
+        ],
+        "action": "ask"
+      }
+    },
+    "weakness_or_numbness": {
+      "kind": "conditional",
+      "text": "the patient mentions weakness, numbness or tingling",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "weakness",
+          "numbness"
+        ],
+        "action": "ask"
+      }
+    },
+    "palpitations": {
+      "kind": "conditional",
+      "text": "the patient mentions racing, pounding or irregular heartbeat",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "palpitations"
+        ],
+        "action": "ask"
+      }
+    },
+    "vision_changes": {
+      "kind": "conditional",
+      "text": "the patient mentions blurred, double or reduced vision",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "vision"
+        ],
+        "action": "ask"
+      }
+    },
+    "other_symptom": {
+      "kind": "conditional",
+      "text": "Ask for an unlisted symptom when the patient indicates that another symptom is present but it is not represented by an existing field.",
+      "when": {
+        "field": "associated_symptoms",
+        "operator": "contains_any",
+        "expected": [
+          "other symptom",
+          "something else",
+          "unlisted symptom",
+          "another symptom"
+        ],
+        "action": "ask"
+      }
+    }
+  },
+  "x-detail-minimums": {
+    "_status": "provisional",
+    "_clinical_review_required": true,
+    "_reviewed_by": null,
+    "_reviewed_on": null,
+    "_warning": "PROVISIONAL INTAKE-COMPLETENESS RULES. NOT MEDICALLY APPROVED. These rules only decide whether the patient's description contains enough basic detail for the clinician's review; they do not establish diagnosis, severity or safe disposition. Doctor must review and approve before real patient data collection.",
+    "_how_to_read": "Set details='complete' only when every listed element is clearly present in the patient's answer(s) for that field. Otherwise set details='partial' and ask one concise follow-up when appropriate. 'Unknown', refused, skipped, vague or contradictory information does not count as a supplied element. Preserve the patient's original wording. These markers are only allowed on answered/reported items for the three supported fields.",
+    "_design_note": "The existing patient schema permits the details marker only for diarrhea, constipation and vomit_details. This refactor preserves that constraint and does not silently expand the extractor's field enum or runtime trigger behavior.",
+    "diarrhea": {
+      "elements": [
+        "start_or_duration",
+        "number_of_stools_per_day_or_change_from_usual",
+        "stool_character_or_consistency",
+        "blood_or_mucus_presence_or_denial"
+      ],
+      "source": "provisional",
+      "follow_up_guidance": "Ask when it started/how long it has been happening, roughly how many times per day, what the stool is like, and whether blood or mucus is present. If already answered elsewhere, do not repeat."
+    },
+    "constipation": {
+      "elements": [
+        "start_or_duration",
+        "usual_or_current_interval_between_stools",
+        "stool_hardness_or_difficulty_passing",
+        "associated_pain_or_bloating_presence_or_denial"
+      ],
+      "source": "provisional",
+      "follow_up_guidance": "Ask when it started, the interval between bowel movements, whether stools are hard or difficult to pass, and whether pain or bloating accompanies it. If already answered elsewhere, do not repeat."
+    },
+    "vomit_details": {
+      "elements": [
+        "start_or_duration",
+        "number_of_episodes_or_frequency",
+        "vomit_appearance_or_content",
+        "blood_presence_or_denial",
+        "ability_to_keep_fluids_down"
+      ],
+      "source": "provisional",
+      "follow_up_guidance": "Ask when vomiting started, how often/how many episodes, what it looks like, whether blood is present, and whether fluids can be kept down. Escalate immediately if a warning sign is reported; do not delay for completeness."
+    }
+  },
+  "x-clinical-scope-note": "Specialty fields are patient-reported history/intake fields, not physical-examination findings, diagnoses or clinician assessments. Physical examination findings, investigations, specialty-specific red-flag criteria and escalation thresholds must be defined/reviewed by the responsible clinicians before clinical deployment. Optional questions are asked only when their prose trigger is met; they are not routine screening.",
+  "x-common-fields": [
+    "associated_symptoms",
+    "character",
+    "chief_complaint",
+    "family_occurrence",
+    "frequency",
+    "impact_daily_life",
+    "location",
+    "medication_adherence",
+    "onset_duration",
+    "onset_mode",
+    "other_symptom",
+    "previous_episodes",
+    "progression",
+    "recent_measurements",
+    "red_flags",
+    "relieving_factors",
+    "severity",
+    "time_of_day",
+    "treatments_taken",
+    "triggers"
+  ],
+  "x-categories_description": "Each category has priority fields (interview order guidance, never a closure gate) and optional fields (asked only when their explicit machine-readable trigger matches).",
+  "x-interview-selection-policy": {
+    "mode": "adaptive_unordered",
+    "description": "Do not follow a predetermined question sequence or iterate through priority fields in list order. At each turn, dynamically select the single most relevant unanswered question using the patient's previous answers, information already collected, applicable conditional when rules, the predefined medical category, and the clinical relevance of missing information. Priority identifies important fields but does not define their order and does not block closure. Do not ask fields already answered, refused, skipped, or otherwise collected unless an existing clarification or conditional rule permits it.",
+    "selection_inputs": [
+      "patient_previous_answers",
+      "information_already_collected",
+      "applicable_conditional_when_rules",
+      "predefined_medical_category",
+      "relevance_of_missing_information"
+    ],
+    "ordering": "none"
+  },
+  "x-red-flag-policy": {
+    "_status": "provisional",
+    "_clinical_review_required": true,
+    "_reviewed_by": null,
+    "_reviewed_on": null,
+    "_warning": "DRAFT SAFETY SCREENING RULES FOR CLINICIAN REVIEW. These are conservative candidate warning signs, not a validated triage protocol and not a substitute for local emergency guidelines. A licensed doctor must review, adapt by specialty and approve them before real patient use.",
+    "purpose": "Identify patient-reported warning signs that may require immediate human/emergency assessment. The chatbot does not diagnose, estimate severity, reassure, or decide that a patient is safe.",
+    "screening": {
+      "field": "red_flags",
+      "ask_in_every_category": true,
+      "ask_plainly": true,
+      "allow_multiple_signs": true,
+      "record_denial": "If the patient clearly denies all warning signs, record red_flags with status='denied'.",
+      "record_report": "If any candidate warning sign is reported, record red_flags with status='reported' and preserve the patient's exact wording in value.",
+      "do_not_treat_no_as_clearance": "A denial does not rule out an emergency. Continue to respond to warning signs volunteered elsewhere in the conversation."
+    },
+    "general_candidate_warning_signs": [
+      {
+        "id": "breathing_emergency",
+        "signs": [
+          "Severe or rapidly worsening difficulty breathing",
+          "Unable to speak normally because of breathlessness",
+          "Blue or grey lips/face, or severe choking"
+        ],
+        "action": "emergency_now",
+        "note": "Candidate wording; clinician to define local thresholds."
+      },
+      {
+        "id": "cardiac_or_chest_emergency",
+        "signs": [
+          "New, severe, persistent or unexplained chest pain, pressure or tightness",
+          "Chest discomfort with breathlessness, fainting, sweating, nausea or pain spreading to arm, jaw or back"
+        ],
+        "action": "emergency_now"
+      },
+      {
+        "id": "stroke_or_sudden_neurological_change",
+        "signs": [
+          "Sudden facial droop",
+          "Sudden weakness or numbness, especially on one side",
+          "Sudden trouble speaking, understanding, seeing, walking or maintaining balance"
+        ],
+        "action": "emergency_now"
+      },
+      {
+        "id": "loss_of_consciousness_or_seizure",
+        "signs": [
+          "Unconsciousness, inability to wake, or new severe confusion",
+          "A first seizure, prolonged seizure, repeated seizures without recovery, or failure to recover normally"
+        ],
+        "action": "emergency_now"
+      },
+      {
+        "id": "severe_bleeding_or_shock",
+        "signs": [
+          "Heavy or uncontrolled bleeding",
+          "Vomiting blood or passing a large amount of blood",
+          "Collapse, extreme weakness, cold clammy skin or faintness associated with bleeding"
+        ],
+        "action": "emergency_now"
+      },
+      {
+        "id": "severe_allergic_reaction",
+        "signs": [
+          "Sudden swelling of tongue, lips or throat",
+          "Difficulty breathing or swallowing after a possible allergen exposure",
+          "Collapse or fainting with a possible allergic reaction"
+        ],
+        "action": "emergency_now"
+      },
+      {
+        "id": "acute_severe_pain_or_headache",
+        "signs": [
+          "Sudden extremely severe headache, especially if unlike previous headaches",
+          "Severe abdominal pain with collapse, rigid abdomen or rapid deterioration",
+          "Severe pain after major injury"
+        ],
+        "action": "emergency_now",
+        "note": "Clinician must refine symptom-specific thresholds and specialty pathways."
+      },
+      {
+        "id": "pregnancy_related_emergency",
+        "signs": [
+          "Possible or confirmed pregnancy with heavy vaginal bleeding",
+          "Possible or confirmed pregnancy with severe abdominal/pelvic pain, fainting or collapse"
+        ],
+        "action": "emergency_now",
+        "note": "Candidate warning signs; clinician must define pregnancy-specific escalation."
+      },
+      {
+        "id": "immediate_self_harm_danger",
+        "signs": [
+          "Current intention, plan or immediate risk of self-harm or suicide"
+        ],
+        "action": "urgent_human_and_emergency_support",
+        "note": "Use a locally approved crisis pathway; do not leave the person unsupported."
+      }
+    ],
+    "specialty_candidate_warning_signs": {
+      "cardiology": [
+        "Chest pain/pressure with breathlessness, fainting, sweating or radiation",
+        "Severe breathlessness at rest",
+        "Fainting associated with palpitations or exertion",
+        "Rapid deterioration with new severe leg swelling or breathlessness"
+      ],
+      "neurology": [
+        "Sudden one-sided weakness/numbness or facial droop",
+        "Sudden speech, vision, balance or coordination loss",
+        "First, prolonged or repeated seizure without recovery",
+        "Sudden extremely severe headache",
+        "New confusion or reduced consciousness"
+      ],
+      "gastroenterology": [
+        "Vomiting blood or coffee-ground-like material",
+        "Black tarry stool or substantial rectal bleeding, especially with weakness/fainting",
+        "Severe persistent abdominal pain with collapse or rapid deterioration",
+        "Persistent vomiting with inability to keep fluids down and signs of severe dehydration"
+      ],
+      "pulmonology": [
+        "Severe breathlessness at rest or rapidly worsening breathing",
+        "Blue/grey lips or inability to speak because of breathlessness",
+        "Significant coughing of blood, especially with breathlessness, chest pain or faintness"
+      ],
+      "gynecology": [
+        "Heavy vaginal bleeding with faintness, collapse or severe weakness",
+        "Possible pregnancy with severe pelvic/abdominal pain, bleeding or fainting",
+        "Severe pelvic pain with fever or rapid deterioration"
+      ],
+      "urology": [
+        "Inability to pass urine with severe pain or abdominal swelling",
+        "Fever/rigors with flank pain and vomiting or marked illness",
+        "Visible blood in urine with clots or inability to urinate",
+        "Sudden severe testicular pain or swelling"
+      ],
+      "dermatology": [
+        "Rapidly spreading rash with fever or marked systemic illness",
+        "Skin/mucosal blistering or peeling, especially after a new medication",
+        "Facial/tongue swelling or breathing difficulty with rash"
+      ],
+      "ent": [
+        "Difficulty breathing or inability to swallow saliva",
+        "Sudden hearing loss",
+        "Severe throat/neck swelling with breathing or swallowing difficulty",
+        "Severe nosebleed that does not stop or causes faintness"
+      ],
+      "ophthalmology": [
+        "Sudden loss or major reduction of vision",
+        "Sudden flashes/floaters with a curtain or shadow over vision",
+        "Severe eye pain with red eye, blurred vision, halos or nausea",
+        "Chemical eye exposure or penetrating eye injury"
+      ],
+      "orthopedics_rheumatology": [
+        "Major trauma with deformity, open wound or inability to use the limb",
+        "New limb weakness/numbness with loss of bladder/bowel control or saddle numbness",
+        "Hot, swollen joint with fever or severe systemic illness"
+      ],
+      "endocrinology": [
+        "Known or suspected diabetes with vomiting, abdominal pain, deep/rapid breathing, confusion or marked drowsiness",
+        "Severe hypoglycemia symptoms with seizure, unconsciousness or inability to swallow safely",
+        "Marked dehydration or altered consciousness with extreme thirst/urination"
+      ],
+      "general_medicine": [
+        "Any general candidate warning sign above",
+        "Rapid deterioration or a patient/companion report that the person appears critically unwell"
+      ]
+    },
+    "escalation_workflow": {
+      "trigger": "A candidate warning sign is reported in response to red_flags OR volunteered in any other answer. The runtime must not wait for the dedicated screening question.",
+      "actions": [
+        "Stop routine intake questions immediately.",
+        "Record the red_flags item with response_status='answered', status='reported', and the patient's wording in value.",
+        "Set conversation.closing.type='escalated'.",
+        "Record a concise French description in closing.escalation_reason, preserving the reported sign without adding a diagnosis.",
+        "Tell the patient plainly to seek emergency medical help now / contact local emergency services or go to the nearest emergency department. Do not merely say to book a routine appointment.",
+        "If appropriate and safe, advise the patient not to drive themselves and to ask someone nearby to help.",
+        "Do not continue routine questioning, provide treatment/dose instructions, or reassure the patient that the situation is harmless."
+      ],
+      "uncertain_or_ambiguous_report": "If the report plausibly matches a serious warning sign but is unclear, do not dismiss it. Use the conservative escalation pathway or transfer to a human clinician immediately; do not conduct prolonged chatbot clarification.",
+      "no_warning_sign_reported": "If the patient denies warning signs and none are volunteered, record denial and continue the adaptive intake. Never state that an emergency has been ruled out.",
+      "human_review": "A clinician must define which signs require emergency services, same-day assessment, or another pathway, including local emergency contacts and specialty-specific thresholds."
+    },
+    "implementation_constraints": [
+      "These lists are candidate prompts for clinician review, not a diagnostic checklist.",
+      "Do not infer a red flag from a diagnosis or demographic assumption; use patient-reported information.",
+      "Do not require every listed sign to be present; one qualifying sign may be sufficient.",
+      "Do not delay escalation to complete required fields or the interview.",
+      "Do not use absence of listed signs as proof that the patient is safe.",
+      "Keep red-flag wording and escalation instructions consistent with the approved local clinical protocol."
+    ]
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.org/config/clinical_interview_config.json",
+  "title": "Clinical Interview Configuration",
+  "description": "Configuration for specialty/category definitions, interview fields, conditional questions, detail completeness and clinician-reviewed warning-sign screening. This is configuration data consumed by the chatbot runtime, not the patient-record validation schema.",
+  "config_version": "1.0.0",
+  "patient_record_schema": "patient_record_schema.json",
+  "clinical_review": {
+    "status": "provisional",
+    "required_before_real_patient_use": true,
+    "reviewed_by": null,
+    "reviewed_on": null,
+    "note": "All red-flag criteria and detail minimums in this file are drafts for clinician confirmation."
+  },
+  "x-config-boundary": "This file contains clinical/interview configuration only. Patient record structure, field-key enum, extracted-item validation, category enum and category-specific structural allowlists remain in patient_record_schema.json so each patient record can still be validated independently."
+}

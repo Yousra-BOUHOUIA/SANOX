@@ -1,0 +1,159 @@
+\#{ SanoX pre-consultation brief, black and white. Jinja blocks use BLOCK and VAR markers; every VAR value is LaTeX-escaped. }
+\documentclass[10pt,a4paper]{article}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{tgheros}
+\else
+  \usepackage{fontspec}
+  \setmainfont{texgyreheros}[Extension=.otf, UprightFont=*-regular, BoldFont=*-bold,
+    ItalicFont=*-italic, BoldItalicFont=*-bolditalic]
+  \setsansfont{texgyreheros}[Extension=.otf, UprightFont=*-regular, BoldFont=*-bold,
+    ItalicFont=*-italic, BoldItalicFont=*-bolditalic]
+\fi
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage[french]{babel}
+\usepackage[a4paper,top=26mm,bottom=22mm,left=19mm,right=19mm,headheight=14mm,headsep=7mm,footskip=11mm]{geometry}
+\usepackage{graphicx,tabularx,booktabs,array,fancyhdr,lastpage,titlesec,enumitem,needspace,amssymb}
+\usepackage[hidelinks,pdfusetitle]{hyperref}
+
+\hypersetup{pdftitle={Brief pré-consultation \VAR{ticket}}, pdfauthor={SanoX}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{3pt}
+\renewcommand{\arraystretch}{1.35}
+\setlength{\tabcolsep}{0pt}
+\frenchsetup{SmallCapsFigTabCaptions=false}
+
+% ---------------------------------------------------------------- page frame
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\raisebox{-1.2mm}{\includegraphics[height=5.2mm]{sanox-logo-bw.png}}}
+\fancyhead[R]{\small\textbf{Brief pré-consultation}\quad{}\VAR{report.category_label}\\[-1pt]\footnotesize \VAR{ticket}\quad·\quad{}\VAR{arrived}}
+\renewcommand{\headrulewidth}{0.8pt}
+\fancyfoot[R]{\footnotesize Page \thepage\ / \pageref*{LastPage}}
+\renewcommand{\footrulewidth}{0.3pt}
+
+\titleformat{\section}{\needspace{5\baselineskip}\normalsize\bfseries\MakeUppercase}{\thesection.}{0.6em}{}[\vspace{-4pt}\rule{\linewidth}{0.6pt}]
+\titlespacing*{\section}{0pt}{14pt}{6pt}
+\setlist{nosep,leftmargin=*}
+
+\newcommand{\meta}[1]{{\footnotesize\itshape #1}}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\begin{document}
+
+% ---------------------------------------------------------------- identity
+\begin{tabularx}{\linewidth}{@{}L{0.34\linewidth}L{0.33\linewidth}Y@{}}
+\toprule
+\footnotesize Patient & \footnotesize Orientation & \footnotesize Arrivée \\
+\BLOCK{ if report.header.full_name }\textbf{\VAR{report.header.full_name}}\newline \VAR{report.header.age_sex or ""}\BLOCK{ else }\textbf{\VAR{report.header.age_sex or "Âge et sexe non renseignés"}}\BLOCK{ endif } & \textbf{\VAR{report.category_label}} & \textbf{\VAR{arrived}} \\
+\bottomrule
+\end{tabularx}
+
+\vspace{10pt}
+{\Large\bfseries \VAR{report.headline.text}\par}
+\vspace{2pt}
+\meta{\VAR{headline_note}}
+
+\vspace{8pt}
+\noindent\fbox{\parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule}{\small
+\textbf{ALLERGIES}\quad
+\BLOCK{if report.header.allergies}\BLOCK{for a in report.header.allergies}\textbf{\VAR{a.substance}}\BLOCK{if a.reaction} (\VAR{a.reaction})\BLOCK{endif}\BLOCK{if not loop.last}\quad·\quad{}\BLOCK{endif}\BLOCK{endfor}\BLOCK{elif report.header.allergies_status == "none"}Aucune allergie connue\BLOCK{else}Non renseignées\BLOCK{endif}}}
+
+\BLOCK{if report.summary_status != "ready"}
+\vspace{6pt}
+\noindent\fbox{\parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule}{\small
+\textbf{\VAR{"SYNTHÈSE FRANÇAISE EN ATTENTE" if report.summary_status == "pending" else "SYNTHÈSE À VÉRIFIER"}}\quad
+\VAR{"Les informations ne sont pas encore résumées en français ; rien n'a été complété à leur place." if report.summary_status == "pending" else "La synthèse générée ne respecte pas entièrement le format attendu."}}}
+\BLOCK{endif}
+
+\BLOCK{if attention}
+\vspace{12pt}
+{\small\bfseries À VOIR PENDANT LA CONSULTATION\par}
+\vspace{2pt}
+\begin{tabularx}{\linewidth}{@{}L{46mm}Y@{}}
+\toprule
+\BLOCK{for a in attention}
+\textbf{\VAR{a.title}}\BLOCK{if a.kind == "warning_sign"}\newline\footnotesize\textbf{prioritaire}\BLOCK{endif} & \VAR{a.text} \\
+\BLOCK{if not loop.last}\midrule\BLOCK{endif}
+\BLOCK{endfor}
+\bottomrule
+\end{tabularx}
+\BLOCK{endif}
+
+% ---------------------------------------------------------------- sections, in the doctor's order
+\BLOCK{for sec in sections}
+\section{\VAR{sec.title}}
+
+\BLOCK{if sec.kind == "facts"}
+\BLOCK{if sec.facts}
+\begin{tabularx}{\linewidth}{@{}L{52mm}Y@{}}
+\BLOCK{for f in sec.facts}
+\VAR{f.label} & \BLOCK{if f.edited}\VAR{f.summary}\textsuperscript{*}\BLOCK{elif f.status == "denied"}\textbf{Non}\BLOCK{elif f.status == "unknown"}\textit{Ne sait pas}\BLOCK{elif f.status == "unclear"}\textit{À clarifier} : \VAR{f.summary or ""}\BLOCK{elif f.summary and f.summary.strip().lower() == f.label.lower()}Oui\BLOCK{elif f.summary}\VAR{f.summary}\BLOCK{else}\textit{synthèse en attente}\BLOCK{endif} \\
+\BLOCK{if not loop.last}\midrule[0.2pt]\BLOCK{endif}
+\BLOCK{endfor}
+\end{tabularx}
+\BLOCK{if sec.facts | selectattr("edited") | list}
+\meta{* corrigé par le médecin ; le texte généré est conservé dans le dossier.}
+\BLOCK{endif}
+\BLOCK{else}
+\meta{\VAR{sec.empty}}
+\BLOCK{endif}
+
+\BLOCK{elif sec.kind == "chronology"}
+\BLOCK{if sec.events}
+\begin{tabularx}{\linewidth}{@{}>{\raggedleft\arraybackslash}p{30mm}@{\hspace{4mm}}c@{\hspace{4mm}}Y@{}}
+\BLOCK{for e in sec.events}
+\small \VAR{e.when or "date inconnue"} & $\circ$ & \textbf{\VAR{e.title}}\BLOCK{if e.detail}\newline \VAR{e.detail}\BLOCK{endif}\newline\meta{non confirmé par le patient} \\[3pt]
+\BLOCK{endfor}
+\end{tabularx}
+\BLOCK{else}
+\meta{\VAR{sec.empty}}
+\BLOCK{endif}
+
+\BLOCK{elif sec.kind == "record"}
+\begin{tabularx}{\linewidth}{@{}L{52mm}Y@{}}
+\BLOCK{for b in sec.profile + sec.folded}
+\VAR{b.title} & \BLOCK{if b["items"]}\BLOCK{for it in b["items"]}\VAR{it.text}\BLOCK{if it.detail} \meta{(\VAR{it.detail})}\BLOCK{endif}\BLOCK{if it.flag} \textbf{[écart signalé]}\BLOCK{endif}\BLOCK{if not loop.last} ; \BLOCK{endif}\BLOCK{endfor}\BLOCK{else}\textit{\VAR{b.empty or "Non renseigné"}}\BLOCK{endif} \\
+\BLOCK{if not loop.last}\midrule[0.2pt]\BLOCK{endif}
+\BLOCK{endfor}
+\end{tabularx}
+
+\BLOCK{elif sec.kind == "coverage"}
+\textbf{\VAR{sec.counts.answered}} informations recueillies\BLOCK{if sec.counts.unknown} \quad·\quad \textbf{\VAR{sec.counts.unknown}} « ne sait pas »\BLOCK{endif} \quad·\quad \textbf{\VAR{sec.counts.refused + sec.counts.skipped + sec.counts.unanswered}} manquantes \quad·\quad \VAR{sec.closing_label}\BLOCK{if sec.incomplete_reason} (\VAR{sec.incomplete_reason})\BLOCK{endif}\par\vspace{4pt}
+
+\BLOCK{for title, rows in [("Refusé par le patient", sec.refused), ("Non abordé", sec.skipped), ("Sans réponse", sec.unanswered)] if rows}
+\textbf{\VAR{title} :} \BLOCK{for it in rows}\VAR{it.label}\BLOCK{if it.note} (\VAR{it.note})\BLOCK{endif}\BLOCK{if not loop.last} ; \BLOCK{endif}\BLOCK{endfor}\par
+
+\BLOCK{endfor}
+\par\vspace{6pt}
+\textbf{À examiner en consultation}\par
+\BLOCK{if exam_items}
+\begin{itemize}[label=$\square$]
+\BLOCK{for x in exam_items}\item \VAR{x}
+\BLOCK{endfor}\end{itemize}
+\BLOCK{else}
+\meta{Aucun élément noté.}
+\BLOCK{endif}
+
+\BLOCK{elif sec.kind == "note"}
+\BLOCK{if doctor_note}
+\VAR{doctor_note}
+\BLOCK{else}
+\meta{Pas de note.}
+\BLOCK{endif}
+\BLOCK{endif}
+\BLOCK{endfor}
+
+\BLOCK{if abbreviations}
+\section*{Abréviations}
+\begin{tabularx}{\linewidth}{@{}L{22mm}Y@{}}
+\BLOCK{for a in abbreviations}
+\textbf{\VAR{a.abbreviation}} & \VAR{a.meaning} \\
+\BLOCK{endfor}
+\end{tabularx}
+\BLOCK{endif}
+
+\end{document}

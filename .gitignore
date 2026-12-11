@@ -1,0 +1,39 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Node / Next.js
+node_modules/
+.next/
+out/
+npm-debug.log*
+
+# Runtime / secrets
+.env
+backend/var/
+server/var/
+*.db
+*.sqlite3
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+.cursor/
+.claude/
+
+# Local archives / caches / large artifacts
+sanox_fullstack.zip
+*.gguf
+*.bin
+*.pt
+*.safetensors
+!**/latex/*.png
+el_hal_eval_test_datasets/

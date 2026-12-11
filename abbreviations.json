@@ -1,0 +1,1020 @@
+{
+  "n_abbreviations": 203,
+  "abbreviations": [
+    {
+      "abbreviation": "ATCD",
+      "meaning_fr": "antécédents",
+      "category": "general"
+    },
+    {
+      "abbreviation": "ATCDF",
+      "meaning_fr": "antécédents familiaux",
+      "category": "general"
+    },
+    {
+      "abbreviation": "ADP",
+      "meaning_fr": "adénopathie",
+      "category": "general"
+    },
+    {
+      "abbreviation": "AEG",
+      "meaning_fr": "altération de l'état général",
+      "category": "general"
+    },
+    {
+      "abbreviation": "BEG",
+      "meaning_fr": "bon état général",
+      "category": "general"
+    },
+    {
+      "abbreviation": "CAT",
+      "meaning_fr": "conduite à tenir",
+      "category": "general"
+    },
+    {
+      "abbreviation": "CI",
+      "meaning_fr": "contre-indication",
+      "category": "general"
+    },
+    {
+      "abbreviation": "CRP",
+      "meaning_fr": "protéine C réactive",
+      "category": "general"
+    },
+    {
+      "abbreviation": "DG",
+      "meaning_fr": "diagnostic",
+      "category": "general"
+    },
+    {
+      "abbreviation": "ECBU",
+      "meaning_fr": "examen cytobactériologique des urines",
+      "category": "general"
+    },
+    {
+      "abbreviation": "FNS",
+      "meaning_fr": "formule numération sanguine",
+      "category": "general"
+    },
+    {
+      "abbreviation": "HDM",
+      "meaning_fr": "histoire de la maladie",
+      "category": "general"
+    },
+    {
+      "abbreviation": "IM",
+      "meaning_fr": "intramusculaire",
+      "category": "general"
+    },
+    {
+      "abbreviation": "IV",
+      "meaning_fr": "intraveineux",
+      "category": "general"
+    },
+    {
+      "abbreviation": "MC",
+      "meaning_fr": "motif de consultation",
+      "category": "general"
+    },
+    {
+      "abbreviation": "NFS",
+      "meaning_fr": "numération formule sanguine",
+      "category": "general"
+    },
+    {
+      "abbreviation": "PEC",
+      "meaning_fr": "prise en charge",
+      "category": "general"
+    },
+    {
+      "abbreviation": "PO",
+      "meaning_fr": "per os (par voie orale)",
+      "category": "general"
+    },
+    {
+      "abbreviation": "RAS",
+      "meaning_fr": "rien à signaler",
+      "category": "general"
+    },
+    {
+      "abbreviation": "SC",
+      "meaning_fr": "sous-cutané",
+      "category": "general"
+    },
+    {
+      "abbreviation": "SF",
+      "meaning_fr": "signes fonctionnels",
+      "category": "general"
+    },
+    {
+      "abbreviation": "SG",
+      "meaning_fr": "signes généraux",
+      "category": "general"
+    },
+    {
+      "abbreviation": "SP",
+      "meaning_fr": "signes physiques",
+      "category": "general"
+    },
+    {
+      "abbreviation": "T°",
+      "meaning_fr": "température",
+      "category": "general"
+    },
+    {
+      "abbreviation": "TTT",
+      "meaning_fr": "traitement",
+      "category": "general"
+    },
+    {
+      "abbreviation": "VS",
+      "meaning_fr": "vitesse de sédimentation",
+      "category": "general"
+    },
+    {
+      "abbreviation": "x/j",
+      "meaning_fr": "x fois par jour",
+      "category": "general"
+    },
+    {
+      "abbreviation": "ACR",
+      "meaning_fr": "arrêt cardio-respiratoire",
+      "category": "emergency"
+    },
+    {
+      "abbreviation": "AVC",
+      "meaning_fr": "accident vasculaire cérébral",
+      "category": "emergency"
+    },
+    {
+      "abbreviation": "AVP",
+      "meaning_fr": "accident de la voie publique",
+      "category": "emergency"
+    },
+    {
+      "abbreviation": "DR",
+      "meaning_fr": "détresse respiratoire",
+      "category": "emergency"
+    },
+    {
+      "abbreviation": "EVA",
+      "meaning_fr": "échelle visuelle analogique (douleur 0 à 10)",
+      "category": "emergency"
+    },
+    {
+      "abbreviation": "FR",
+      "meaning_fr": "fréquence respiratoire",
+      "category": "emergency"
+    },
+    {
+      "abbreviation": "GCS",
+      "meaning_fr": "score de Glasgow",
+      "category": "emergency"
+    },
+    {
+      "abbreviation": "HTIC",
+      "meaning_fr": "hypertension intracrânienne",
+      "category": "emergency"
+    },
+    {
+      "abbreviation": "PA",
+      "meaning_fr": "pression artérielle",
+      "category": "emergency"
+    },
+    {
+      "abbreviation": "PAS / PAD",
+      "meaning_fr": "pression artérielle systolique / diastolique",
+      "category": "emergency"
+    },
+    {
+      "abbreviation": "PC",
+      "meaning_fr": "perte de connaissance",
+      "category": "emergency"
+    },
+    {
+      "abbreviation": "PLS",
+      "meaning_fr": "position latérale de sécurité",
+      "category": "emergency"
+    },
+    {
+      "abbreviation": "SAMU",
+      "meaning_fr": "service d'aide médicale urgente",
+      "category": "emergency"
+    },
+    {
+      "abbreviation": "SpO2",
+      "meaning_fr": "saturation pulsée en oxygène",
+      "category": "emergency"
+    },
+    {
+      "abbreviation": "TC",
+      "meaning_fr": "traumatisme crânien",
+      "category": "emergency"
+    },
+    {
+      "abbreviation": "UMC",
+      "meaning_fr": "urgences médico-chirurgicales",
+      "category": "emergency"
+    },
+    {
+      "abbreviation": "AC/FA",
+      "meaning_fr": "arythmie complète par fibrillation auriculaire",
+      "category": "cardiology"
+    },
+    {
+      "abbreviation": "AVK",
+      "meaning_fr": "antivitamine K",
+      "category": "cardiology"
+    },
+    {
+      "abbreviation": "BAV",
+      "meaning_fr": "bloc auriculo-ventriculaire",
+      "category": "cardiology"
+    },
+    {
+      "abbreviation": "BBD / BBG",
+      "meaning_fr": "bloc de branche droit / gauche",
+      "category": "cardiology"
+    },
+    {
+      "abbreviation": "DT",
+      "meaning_fr": "douleur thoracique",
+      "category": "cardiology"
+    },
+    {
+      "abbreviation": "ECG",
+      "meaning_fr": "électrocardiogramme",
+      "category": "cardiology"
+    },
+    {
+      "abbreviation": "ETT",
+      "meaning_fr": "échocardiographie transthoracique",
+      "category": "cardiology"
+    },
+    {
+      "abbreviation": "FA",
+      "meaning_fr": "fibrillation auriculaire",
+      "category": "cardiology"
+    },
+    {
+      "abbreviation": "FC",
+      "meaning_fr": "fréquence cardiaque",
+      "category": "cardiology"
+    },
+    {
+      "abbreviation": "FEVG",
+      "meaning_fr": "fraction d'éjection du ventricule gauche",
+      "category": "cardiology"
+    },
+    {
+      "abbreviation": "HTA",
+      "meaning_fr": "hypertension artérielle",
+      "category": "cardiology"
+    },
+    {
+      "abbreviation": "IC",
+      "meaning_fr": "insuffisance cardiaque",
+      "category": "cardiology"
+    },
+    {
+      "abbreviation": "IDM",
+      "meaning_fr": "infarctus du myocarde",
+      "category": "cardiology"
+    },
+    {
+      "abbreviation": "IEC",
+      "meaning_fr": "inhibiteur de l'enzyme de conversion",
+      "category": "cardiology"
+    },
+    {
+      "abbreviation": "INR",
+      "meaning_fr": "international normalized ratio",
+      "category": "cardiology"
+    },
+    {
+      "abbreviation": "OAP",
+      "meaning_fr": "œdème aigu du poumon",
+      "category": "cardiology"
+    },
+    {
+      "abbreviation": "OMI",
+      "meaning_fr": "œdèmes des membres inférieurs",
+      "category": "cardiology"
+    },
+    {
+      "abbreviation": "SCA",
+      "meaning_fr": "syndrome coronarien aigu",
+      "category": "cardiology"
+    },
+    {
+      "abbreviation": "TV / FV",
+      "meaning_fr": "tachycardie / fibrillation ventriculaire",
+      "category": "cardiology"
+    },
+    {
+      "abbreviation": "TVP",
+      "meaning_fr": "thrombose veineuse profonde",
+      "category": "cardiology"
+    },
+    {
+      "abbreviation": "WPW",
+      "meaning_fr": "syndrome de Wolff-Parkinson-White",
+      "category": "cardiology"
+    },
+    {
+      "abbreviation": "AINS",
+      "meaning_fr": "anti-inflammatoire non stéroïdien",
+      "category": "dermatology"
+    },
+    {
+      "abbreviation": "CBC",
+      "meaning_fr": "carcinome basocellulaire",
+      "category": "dermatology"
+    },
+    {
+      "abbreviation": "CE",
+      "meaning_fr": "carcinome épidermoïde",
+      "category": "dermatology"
+    },
+    {
+      "abbreviation": "DA",
+      "meaning_fr": "dermatite atopique",
+      "category": "dermatology"
+    },
+    {
+      "abbreviation": "DC",
+      "meaning_fr": "dermocorticoïde",
+      "category": "dermatology"
+    },
+    {
+      "abbreviation": "DRESS",
+      "meaning_fr": "réaction médicamenteuse avec éosinophilie et symptômes systémiques",
+      "category": "dermatology"
+    },
+    {
+      "abbreviation": "HSV",
+      "meaning_fr": "herpès simplex virus",
+      "category": "dermatology"
+    },
+    {
+      "abbreviation": "MM",
+      "meaning_fr": "mélanome malin",
+      "category": "dermatology"
+    },
+    {
+      "abbreviation": "NET",
+      "meaning_fr": "nécrolyse épidermique toxique (syndrome de Lyell)",
+      "category": "dermatology"
+    },
+    {
+      "abbreviation": "PSO",
+      "meaning_fr": "psoriasis",
+      "category": "dermatology"
+    },
+    {
+      "abbreviation": "SJS",
+      "meaning_fr": "syndrome de Stevens-Johnson",
+      "category": "dermatology"
+    },
+    {
+      "abbreviation": "VZV",
+      "meaning_fr": "virus varicelle-zona",
+      "category": "dermatology"
+    },
+    {
+      "abbreviation": "ADO",
+      "meaning_fr": "antidiabétique oral",
+      "category": "endocrinology"
+    },
+    {
+      "abbreviation": "DT1 / DT2",
+      "meaning_fr": "diabète de type 1 / type 2",
+      "category": "endocrinology"
+    },
+    {
+      "abbreviation": "DG",
+      "meaning_fr": "diabète gestationnel",
+      "category": "endocrinology"
+    },
+    {
+      "abbreviation": "GAJ",
+      "meaning_fr": "glycémie à jeun",
+      "category": "endocrinology"
+    },
+    {
+      "abbreviation": "HbA1c",
+      "meaning_fr": "hémoglobine glyquée",
+      "category": "endocrinology"
+    },
+    {
+      "abbreviation": "HGPO",
+      "meaning_fr": "hyperglycémie provoquée par voie orale",
+      "category": "endocrinology"
+    },
+    {
+      "abbreviation": "IMC",
+      "meaning_fr": "indice de masse corporelle",
+      "category": "endocrinology"
+    },
+    {
+      "abbreviation": "SOPK",
+      "meaning_fr": "syndrome des ovaires polykystiques",
+      "category": "endocrinology"
+    },
+    {
+      "abbreviation": "SPUPD",
+      "meaning_fr": "syndrome polyuro-polydipsique",
+      "category": "endocrinology"
+    },
+    {
+      "abbreviation": "T3 / T4",
+      "meaning_fr": "triiodothyronine / thyroxine",
+      "category": "endocrinology"
+    },
+    {
+      "abbreviation": "TSH",
+      "meaning_fr": "thyréostimuline",
+      "category": "endocrinology"
+    },
+    {
+      "abbreviation": "ACD",
+      "meaning_fr": "acidocétose diabétique",
+      "category": "endocrinology"
+    },
+    {
+      "abbreviation": "CAE",
+      "meaning_fr": "conduit auditif externe",
+      "category": "ent"
+    },
+    {
+      "abbreviation": "OMA",
+      "meaning_fr": "otite moyenne aiguë",
+      "category": "ent"
+    },
+    {
+      "abbreviation": "OSM",
+      "meaning_fr": "otite séromuqueuse",
+      "category": "ent"
+    },
+    {
+      "abbreviation": "PEA",
+      "meaning_fr": "potentiels évoqués auditifs",
+      "category": "ent"
+    },
+    {
+      "abbreviation": "SAOS",
+      "meaning_fr": "syndrome d'apnées obstructives du sommeil",
+      "category": "ent"
+    },
+    {
+      "abbreviation": "SB",
+      "meaning_fr": "surdité brusque",
+      "category": "ent"
+    },
+    {
+      "abbreviation": "VADS",
+      "meaning_fr": "voies aérodigestives supérieures",
+      "category": "ent"
+    },
+    {
+      "abbreviation": "VPPB",
+      "meaning_fr": "vertige paroxystique positionnel bénin",
+      "category": "ent"
+    },
+    {
+      "abbreviation": "TDM",
+      "meaning_fr": "tomodensitométrie (scanner)",
+      "category": "ent"
+    },
+    {
+      "abbreviation": "ASP",
+      "meaning_fr": "abdomen sans préparation",
+      "category": "gastroenterology"
+    },
+    {
+      "abbreviation": "FID / FIG",
+      "meaning_fr": "fosse iliaque droite / gauche",
+      "category": "gastroenterology"
+    },
+    {
+      "abbreviation": "FOGD",
+      "meaning_fr": "fibroscopie œso-gastro-duodénale",
+      "category": "gastroenterology"
+    },
+    {
+      "abbreviation": "HD",
+      "meaning_fr": "hémorragie digestive",
+      "category": "gastroenterology"
+    },
+    {
+      "abbreviation": "HDH / HDB",
+      "meaning_fr": "hémorragie digestive haute / basse",
+      "category": "gastroenterology"
+    },
+    {
+      "abbreviation": "HCD",
+      "meaning_fr": "hypocondre droit",
+      "category": "gastroenterology"
+    },
+    {
+      "abbreviation": "HP",
+      "meaning_fr": "Helicobacter pylori",
+      "category": "gastroenterology"
+    },
+    {
+      "abbreviation": "IPP",
+      "meaning_fr": "inhibiteur de la pompe à protons",
+      "category": "gastroenterology"
+    },
+    {
+      "abbreviation": "MICI",
+      "meaning_fr": "maladie inflammatoire chronique de l'intestin",
+      "category": "gastroenterology"
+    },
+    {
+      "abbreviation": "RGO",
+      "meaning_fr": "reflux gastro-œsophagien",
+      "category": "gastroenterology"
+    },
+    {
+      "abbreviation": "SII",
+      "meaning_fr": "syndrome de l'intestin irritable",
+      "category": "gastroenterology"
+    },
+    {
+      "abbreviation": "TR",
+      "meaning_fr": "toucher rectal",
+      "category": "gastroenterology"
+    },
+    {
+      "abbreviation": "UGD",
+      "meaning_fr": "ulcère gastro-duodénal",
+      "category": "gastroenterology"
+    },
+    {
+      "abbreviation": "BPCO",
+      "meaning_fr": "bronchopneumopathie chronique obstructive",
+      "category": "general_medicine"
+    },
+    {
+      "abbreviation": "CMI",
+      "meaning_fr": "certificat médical initial",
+      "category": "general_medicine"
+    },
+    {
+      "abbreviation": "HTA",
+      "meaning_fr": "hypertension artérielle",
+      "category": "general_medicine"
+    },
+    {
+      "abbreviation": "IRA",
+      "meaning_fr": "infection respiratoire aiguë",
+      "category": "general_medicine"
+    },
+    {
+      "abbreviation": "IST",
+      "meaning_fr": "infection sexuellement transmissible",
+      "category": "general_medicine"
+    },
+    {
+      "abbreviation": "PNP",
+      "meaning_fr": "pneumopathie",
+      "category": "general_medicine"
+    },
+    {
+      "abbreviation": "RCP",
+      "meaning_fr": "réanimation cardio-pulmonaire",
+      "category": "general_medicine"
+    },
+    {
+      "abbreviation": "TA",
+      "meaning_fr": "tension artérielle",
+      "category": "general_medicine"
+    },
+    {
+      "abbreviation": "VAT",
+      "meaning_fr": "vaccin antitétanique",
+      "category": "general_medicine"
+    },
+    {
+      "abbreviation": "VRS",
+      "meaning_fr": "virus respiratoire syncytial",
+      "category": "general_medicine"
+    },
+    {
+      "abbreviation": "AMP",
+      "meaning_fr": "assistance médicale à la procréation",
+      "category": "gynecology"
+    },
+    {
+      "abbreviation": "BHCG",
+      "meaning_fr": "hormone chorionique gonadotrope (bêta-hCG)",
+      "category": "gynecology"
+    },
+    {
+      "abbreviation": "DDR",
+      "meaning_fr": "date des dernières règles",
+      "category": "gynecology"
+    },
+    {
+      "abbreviation": "DIU",
+      "meaning_fr": "dispositif intra-utérin (stérilet)",
+      "category": "gynecology"
+    },
+    {
+      "abbreviation": "FCS",
+      "meaning_fr": "fausse couche spontanée",
+      "category": "gynecology"
+    },
+    {
+      "abbreviation": "FCV",
+      "meaning_fr": "frottis cervico-vaginal",
+      "category": "gynecology"
+    },
+    {
+      "abbreviation": "G/P",
+      "meaning_fr": "gestité / parité",
+      "category": "gynecology"
+    },
+    {
+      "abbreviation": "GEU",
+      "meaning_fr": "grossesse extra-utérine",
+      "category": "gynecology"
+    },
+    {
+      "abbreviation": "HU",
+      "meaning_fr": "hauteur utérine",
+      "category": "gynecology"
+    },
+    {
+      "abbreviation": "IVG",
+      "meaning_fr": "interruption volontaire de grossesse",
+      "category": "gynecology"
+    },
+    {
+      "abbreviation": "MAF",
+      "meaning_fr": "mouvements actifs fœtaux",
+      "category": "gynecology"
+    },
+    {
+      "abbreviation": "SA",
+      "meaning_fr": "semaines d'aménorrhée",
+      "category": "gynecology"
+    },
+    {
+      "abbreviation": "TV",
+      "meaning_fr": "toucher vaginal",
+      "category": "gynecology"
+    },
+    {
+      "abbreviation": "AIT",
+      "meaning_fr": "accident ischémique transitoire",
+      "category": "neurology"
+    },
+    {
+      "abbreviation": "AVC",
+      "meaning_fr": "accident vasculaire cérébral",
+      "category": "neurology"
+    },
+    {
+      "abbreviation": "EEG",
+      "meaning_fr": "électroencéphalogramme",
+      "category": "neurology"
+    },
+    {
+      "abbreviation": "EMG",
+      "meaning_fr": "électromyogramme",
+      "category": "neurology"
+    },
+    {
+      "abbreviation": "HSA",
+      "meaning_fr": "hémorragie sous-arachnoïdienne",
+      "category": "neurology"
+    },
+    {
+      "abbreviation": "IRM",
+      "meaning_fr": "imagerie par résonance magnétique",
+      "category": "neurology"
+    },
+    {
+      "abbreviation": "MA",
+      "meaning_fr": "maladie d'Alzheimer",
+      "category": "neurology"
+    },
+    {
+      "abbreviation": "MP",
+      "meaning_fr": "maladie de Parkinson",
+      "category": "neurology"
+    },
+    {
+      "abbreviation": "PL",
+      "meaning_fr": "ponction lombaire",
+      "category": "neurology"
+    },
+    {
+      "abbreviation": "PNP",
+      "meaning_fr": "polyneuropathie",
+      "category": "neurology"
+    },
+    {
+      "abbreviation": "ROT",
+      "meaning_fr": "réflexes ostéotendineux",
+      "category": "neurology"
+    },
+    {
+      "abbreviation": "SEP",
+      "meaning_fr": "sclérose en plaques",
+      "category": "neurology"
+    },
+    {
+      "abbreviation": "SLA",
+      "meaning_fr": "sclérose latérale amyotrophique",
+      "category": "neurology"
+    },
+    {
+      "abbreviation": "AV",
+      "meaning_fr": "acuité visuelle",
+      "category": "ophthalmology"
+    },
+    {
+      "abbreviation": "CV",
+      "meaning_fr": "champ visuel",
+      "category": "ophthalmology"
+    },
+    {
+      "abbreviation": "DMLA",
+      "meaning_fr": "dégénérescence maculaire liée à l'âge",
+      "category": "ophthalmology"
+    },
+    {
+      "abbreviation": "DR",
+      "meaning_fr": "décollement de rétine",
+      "category": "ophthalmology"
+    },
+    {
+      "abbreviation": "FO",
+      "meaning_fr": "fond d'œil",
+      "category": "ophthalmology"
+    },
+    {
+      "abbreviation": "GAFA",
+      "meaning_fr": "glaucome aigu par fermeture de l'angle",
+      "category": "ophthalmology"
+    },
+    {
+      "abbreviation": "GPAO",
+      "meaning_fr": "glaucome primitif à angle ouvert",
+      "category": "ophthalmology"
+    },
+    {
+      "abbreviation": "OCT",
+      "meaning_fr": "tomographie par cohérence optique",
+      "category": "ophthalmology"
+    },
+    {
+      "abbreviation": "OD / OG / ODG",
+      "meaning_fr": "œil droit / gauche / les deux yeux",
+      "category": "ophthalmology"
+    },
+    {
+      "abbreviation": "PIO",
+      "meaning_fr": "pression intraoculaire",
+      "category": "ophthalmology"
+    },
+    {
+      "abbreviation": "RD",
+      "meaning_fr": "rétinopathie diabétique",
+      "category": "ophthalmology"
+    },
+    {
+      "abbreviation": "BU",
+      "meaning_fr": "bandelette urinaire",
+      "category": "urology"
+    },
+    {
+      "abbreviation": "CN",
+      "meaning_fr": "colique néphrétique",
+      "category": "urology"
+    },
+    {
+      "abbreviation": "HBP",
+      "meaning_fr": "hypertrophie bénigne de la prostate",
+      "category": "urology"
+    },
+    {
+      "abbreviation": "IRA / IRC",
+      "meaning_fr": "insuffisance rénale aiguë / chronique",
+      "category": "urology"
+    },
+    {
+      "abbreviation": "IU",
+      "meaning_fr": "infection urinaire",
+      "category": "urology"
+    },
+    {
+      "abbreviation": "PNA",
+      "meaning_fr": "pyélonéphrite aiguë",
+      "category": "urology"
+    },
+    {
+      "abbreviation": "PSA",
+      "meaning_fr": "antigène spécifique de la prostate",
+      "category": "urology"
+    },
+    {
+      "abbreviation": "RAU",
+      "meaning_fr": "rétention aiguë d'urine",
+      "category": "urology"
+    },
+    {
+      "abbreviation": "SBAU",
+      "meaning_fr": "symptômes du bas appareil urinaire",
+      "category": "urology"
+    },
+    {
+      "abbreviation": "TR",
+      "meaning_fr": "toucher rectal",
+      "category": "urology"
+    },
+    {
+      "abbreviation": "UIV",
+      "meaning_fr": "urographie intraveineuse",
+      "category": "urology"
+    },
+    {
+      "abbreviation": "EFR",
+      "meaning_fr": "épreuves fonctionnelles respiratoires",
+      "category": "pulmonology"
+    },
+    {
+      "abbreviation": "VEMS",
+      "meaning_fr": "volume expiratoire maximal par seconde",
+      "category": "pulmonology"
+    },
+    {
+      "abbreviation": "CVF",
+      "meaning_fr": "capacité vitale forcée",
+      "category": "pulmonology"
+    },
+    {
+      "abbreviation": "DEP",
+      "meaning_fr": "débit expiratoire de pointe",
+      "category": "pulmonology"
+    },
+    {
+      "abbreviation": "GDS",
+      "meaning_fr": "gaz du sang (artériel)",
+      "category": "pulmonology"
+    },
+    {
+      "abbreviation": "RP",
+      "meaning_fr": "radiographie pulmonaire",
+      "category": "pulmonology"
+    },
+    {
+      "abbreviation": "PNO",
+      "meaning_fr": "pneumothorax",
+      "category": "pulmonology"
+    },
+    {
+      "abbreviation": "EP",
+      "meaning_fr": "embolie pulmonaire",
+      "category": "pulmonology"
+    },
+    {
+      "abbreviation": "PAC",
+      "meaning_fr": "pneumopathie aiguë communautaire",
+      "category": "pulmonology"
+    },
+    {
+      "abbreviation": "PID",
+      "meaning_fr": "pneumopathie interstitielle diffuse",
+      "category": "pulmonology"
+    },
+    {
+      "abbreviation": "DDB",
+      "meaning_fr": "dilatation des bronches",
+      "category": "pulmonology"
+    },
+    {
+      "abbreviation": "HTAP",
+      "meaning_fr": "hypertension artérielle pulmonaire",
+      "category": "pulmonology"
+    },
+    {
+      "abbreviation": "BK",
+      "meaning_fr": "bacille de Koch (tuberculose)",
+      "category": "pulmonology"
+    },
+    {
+      "abbreviation": "IDR",
+      "meaning_fr": "intradermoréaction à la tuberculine",
+      "category": "pulmonology"
+    },
+    {
+      "abbreviation": "LBA",
+      "meaning_fr": "lavage broncho-alvéolaire",
+      "category": "pulmonology"
+    },
+    {
+      "abbreviation": "VNI",
+      "meaning_fr": "ventilation non invasive",
+      "category": "pulmonology"
+    },
+    {
+      "abbreviation": "OLD",
+      "meaning_fr": "oxygénothérapie de longue durée",
+      "category": "pulmonology"
+    },
+    {
+      "abbreviation": "CSI",
+      "meaning_fr": "corticostéroïdes inhalés",
+      "category": "pulmonology"
+    },
+    {
+      "abbreviation": "BDCA",
+      "meaning_fr": "bronchodilatateur de courte durée d'action",
+      "category": "pulmonology"
+    },
+    {
+      "abbreviation": "PR",
+      "meaning_fr": "polyarthrite rhumatoïde",
+      "category": "orthopedics_rheumatology"
+    },
+    {
+      "abbreviation": "SPA",
+      "meaning_fr": "spondylarthrite ankylosante",
+      "category": "orthopedics_rheumatology"
+    },
+    {
+      "abbreviation": "LED",
+      "meaning_fr": "lupus érythémateux disséminé",
+      "category": "orthopedics_rheumatology"
+    },
+    {
+      "abbreviation": "PPR",
+      "meaning_fr": "pseudopolyarthrite rhizomélique",
+      "category": "orthopedics_rheumatology"
+    },
+    {
+      "abbreviation": "Ac anti-CCP",
+      "meaning_fr": "anticorps anti-peptides citrullinés cycliques",
+      "category": "orthopedics_rheumatology"
+    },
+    {
+      "abbreviation": "AAN",
+      "meaning_fr": "anticorps antinucléaires",
+      "category": "orthopedics_rheumatology"
+    },
+    {
+      "abbreviation": "HLA-B27",
+      "meaning_fr": "antigène HLA-B27",
+      "category": "orthopedics_rheumatology"
+    },
+    {
+      "abbreviation": "MTX",
+      "meaning_fr": "méthotrexate",
+      "category": "orthopedics_rheumatology"
+    },
+    {
+      "abbreviation": "DMO",
+      "meaning_fr": "densitométrie osseuse",
+      "category": "orthopedics_rheumatology"
+    },
+    {
+      "abbreviation": "LCA / LCP",
+      "meaning_fr": "ligament croisé antérieur / postérieur",
+      "category": "orthopedics_rheumatology"
+    },
+    {
+      "abbreviation": "PTH",
+      "meaning_fr": "prothèse totale de hanche",
+      "category": "orthopedics_rheumatology"
+    },
+    {
+      "abbreviation": "PTG",
+      "meaning_fr": "prothèse totale de genou",
+      "category": "orthopedics_rheumatology"
+    },
+    {
+      "abbreviation": "FESF",
+      "meaning_fr": "fracture de l'extrémité supérieure du fémur",
+      "category": "orthopedics_rheumatology"
+    },
+    {
+      "abbreviation": "CLE",
+      "meaning_fr": "canal lombaire étroit",
+      "category": "orthopedics_rheumatology"
+    },
+    {
+      "abbreviation": "NCB",
+      "meaning_fr": "névralgie cervico-brachiale",
+      "category": "orthopedics_rheumatology"
+    },
+    {
+      "abbreviation": "TMS",
+      "meaning_fr": "troubles musculo-squelettiques",
+      "category": "orthopedics_rheumatology"
+    }
+  ]
+}

@@ -1,0 +1,3 @@
+# local data (synthetic demo or not), generated credentials and secrets: never committed
+var/
+.env

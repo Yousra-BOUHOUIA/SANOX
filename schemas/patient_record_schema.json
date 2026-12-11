@@ -1,0 +1,4620 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.org/schemas/patient_record_schema.json",
+  "title": "Patient Record Schema",
+  "description": "Validates the patient intake record structure and extracted conversation data. Specialty-specific interview content, conditional question selection, detail minimums and clinical warning-sign criteria are maintained in clinical_interview_config.json.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "category",
+    "meta",
+    "patient",
+    "conversation",
+    "summary_fr"
+  ],
+  "additionalProperties": false,
+  "x-training-use": [
+    "category is always an INPUT (predefined by the appointment), never a target (R6).",
+    "Task 1, next question: input = category + its required/optional fields + patient profile + exchanges 1..k-1 (question, answer, extracted). Target = exchange k's question (kind, asks, text, forwards_question), or the closing when nothing is missing. 'Missing' is computed: required fields of the category minus the fields already collected.",
+    "Task 2, extraction: input = category + question + answer.text. Target = answer.extracted and answer.medical_question.",
+    "Task 3, translation: input = all extracted items of all answers, in order (Darja). Target = summary_fr.",
+    "Task 2 also sets 'details' (complete / partial) on reported items of the fields of x-detail-minimums, using the provisional minimums until a doctor replaces them (R17, R18).",
+    "Profile discrepancy extraction: preserve the existing patient-profile snapshot and the new patient-reported value in answer.profile_discrepancies; include all identified discrepancies in summary_fr.profile_discrepancies. Next-question training must treat priority fields as an unordered pool and accept reasonable alternatives."
+  ],
+  "x-chatbot-role": "The chatbot ONLY asks guided questions to collect information for the doctor. It never answers medical questions: no diagnosis, no treatment or dose advice, no interpretation of results, no statement that something is serious or harmless, no medical reassurance. There is no 'answer' kind on purpose: every chatbot message is a question, a clarification, or the closing. Put this role in a fixed system prompt in front of every training sample.",
+  "x-medical-question-policy": "When the patient asks a medical question (what should I take, is it serious, what do I have, what dose, what do my results mean), the answer carries 'medical_question' (the question in French, short, ready to forward to the doctor). The next chatbot message (the next question, or the closing if the conversation ends) sets forwards_question = true, says in one short sentence that the question was passed to the doctor who will answer it, does NOT answer it, and then continues normally.",
+  "x-stop-rule": "A field is collected once it has an item with response_status answered, refused or skipped. Priority fields guide adaptive question selection but do not define a fixed order and do not prevent conversation closure. The conversation may close as completed, escalated, incomplete or abandoned according to its closing type; incomplete requires incomplete_reason. An unclear answered item is not resolved and may receive a clarification when relevant.",
+  "x-semantic-rules": [
+    "R1 Exchanges are numbered sequentially from 1; the first question, when an exchange exists, asks chief_complaint.",
+    "R2 question asks a field not yet collected; clarification resolves unclear or contradictory information; follow_up is limited to an explicitly configured follow-up trigger.",
+    "R3 Do not ask again for information already collected or present in the patient profile, except a configured follow_up.",
+    "R4 Preserve the original patient answer in answer.text and each answered extracted item.value. Do not overwrite original wording with normalized or translated data.",
+    "R5 normalized_value is optional and supplements, never replaces, the original patient answer. Use normalized metadata only when justified.",
+    "R6 response_status=answered means a response was supplied (including no/denied or unknown); refused means explicit refusal; skipped means intentionally unanswered/omitted. These states are distinct.",
+    "R7 status is used only with response_status=answered and describes the clinical polarity/clarity: reported, denied, unknown, or unclear.",
+    "R8 other_symptom requires a free-text label and a corresponding original value; it is available in every category.",
+    "R9 summary_fr represents the resolved final conversation state, consolidating collected information, original answers, normalized values, unanswered/refused/skipped items, and medical questions forwarded to the doctor.",
+    "R10 closing.type may be completed, escalated, incomplete, or abandoned. Priority fields guide interview order but never prevent closure.",
+    "R11 Medical questions are forwarded to the doctor and recorded in summary_fr.medical_questions_forwarded; the chatbot does not answer them.",
+    "R12 Every optional trigger is machine-readable and uses when={field, operator, expected, action}; the evaluated source field must differ from the target field.",
+    "R13 A red flag requiring escalation must be forwarded according to clinician-approved escalation policy; schema status alone is not a clinical diagnosis.",
+    "R14 The category is predefined by the appointment and is not inferred or changed during the conversation.",
+    "R15 Category-shared fields in x-common-fields may be used in every specialty; specialty-specific fields remain governed by the category allowlist.",
+    "R16 summary_fr.conversation_status must match conversation.closing.type exactly.",
+    "R17 A profile discrepancy is recorded explicitly when new consultation information conflicts with an existing patient-profile value. Preserve the original profile snapshot in profile_discrepancies.profile_value, the exact new patient wording in profile_discrepancies.reported_value, the profile path in profile_discrepancies.profile_path, and a neutral French note in note_fr. Do not silently overwrite the profile value.",
+    "R18 closing.type = incomplete requires incomplete_reason. Allowed reasons are patient_discontinued, patient_refused, off_topic, technical_issue, time_limit, and other. incomplete_reason is forbidden for completed, escalated, and abandoned closings.",
+    "R19 Interview questions are unordered. At each turn, select the next relevant question dynamically from prior answers, collected information, applicable when rules, the predefined category, and relevance of missing information. Category priority lists are pools, not sequences; their array order must not determine question order."
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "category": {
+      "enum": [
+        "general_medicine",
+        "cardiology",
+        "neurology",
+        "gastroenterology",
+        "pulmonology",
+        "gynecology",
+        "urology",
+        "dermatology",
+        "ent",
+        "ophthalmology",
+        "orthopedics_rheumatology",
+        "endocrinology"
+      ],
+      "description": "PREDEFINED by the appointment, never guessed or changed during the conversation. It determines the category priority list and specialty-specific fields; shared fields in x-common-fields are available in every category."
+    },
+    "meta": {
+      "type": "object",
+      "required": ["record_id", "source", "split"],
+      "additionalProperties": false,
+      "properties": {
+        "record_id": {
+          "type": "string",
+          "pattern": "^REC-[0-9]{4,}$",
+          "description": "Unique id of THIS file, e.g. REC-0001 (R16). Not the patient id: one patient may have several records. Uniqueness across the dataset is checked by validate_v4.py."
+        },
+        "source": {
+          "enum": ["synthetic", "synthetic_reviewed", "real_consented"],
+          "description": "synthetic = invented by a team member or a local LLM. synthetic_reviewed = also checked by a doctor or a native Darja speaker. real_consented = real data with documented consent."
+        },
+        "split": {
+          "enum": ["train", "validation", "test"],
+          "description": "Dataset split, assigned per patient."
+        },
+        "author": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Team member who produced the record (first name or initials). Optional."
+        },
+        "generator": {
+          "type": "string",
+          "minLength": 1,
+          "description": "'human' or the name and version of the local model used to draft the record. Optional."
+        },
+        "reviewer": {
+          "type": "string",
+          "pattern": "\\S",
+          "description": "Who reviewed the record (doctor or native Darja speaker: name or initials). Required when source = synthetic_reviewed; not allowed for 'synthetic'."
+        },
+        "consent_reference": {
+          "type": "string",
+          "pattern": "\\S",
+          "description": "Reference of the signed consent (form number or document id). Required when source = real_consented; not allowed for other sources."
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "source": {
+                "const": "synthetic"
+              }
+            },
+            "required": ["source"]
+          },
+          "then": {
+            "properties": {
+              "reviewer": false,
+              "consent_reference": false
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "source": {
+                "const": "synthetic_reviewed"
+              }
+            },
+            "required": ["source"]
+          },
+          "then": {
+            "required": ["reviewer"],
+            "properties": {
+              "consent_reference": false
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "source": {
+                "const": "real_consented"
+              }
+            },
+            "required": ["source"]
+          },
+          "then": {
+            "required": ["consent_reference"]
+          }
+        }
+      ],
+      "description": "Record metadata. record_id is mandatory. reviewer is mandatory for synthetic_reviewed, consent_reference for real_consented; each is forbidden on the other sources."
+    },
+    "patient": {
+      "type": "object",
+      "description": "The permanent patient profile (list TASK 1). Write it so that it is realistic for the category (speciality) of the record.",
+      "required": [
+        "patient_id",
+        "full_name",
+        "sex",
+        "medical_history",
+        "medications",
+        "allergies",
+        "surgical_history",
+        "family_history",
+        "lifestyle",
+        "previous_diagnoses",
+        "hospitalization_history",
+        "ongoing_follow_up"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "patient_id": {
+          "type": "string",
+          "pattern": "^P-[0-9]{3,}$",
+          "description": "Unique patient identifier, e.g. P-001."
+        },
+        "full_name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Patient's first and last name (invented for synthetic data). The chatbot uses the first name to address the patient."
+        },
+        "age": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 120,
+          "description": "Age in years."
+        },
+        "date_of_birth": {
+          "type": "string",
+          "format": "date",
+          "description": "Date of birth (YYYY-MM-DD). Give age, date_of_birth, or both.",
+          "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$"
+        },
+        "sex": {
+          "enum": ["female", "male"]
+        },
+        "female_profile": {
+          "type": "object",
+          "description": "Gynaecological and pregnancy background. Required when sex = female, not allowed otherwise.",
+          "required": ["cycle", "menopause", "pregnancy"],
+          "additionalProperties": false,
+          "properties": {
+            "menarche_age": {
+              "type": "integer",
+              "minimum": 5,
+              "maximum": 25,
+              "description": "Age at first period."
+            },
+            "cycle": {
+              "enum": ["regular", "irregular", "absent", "unknown"],
+              "description": "Menstrual cycle pattern."
+            },
+            "last_period_date": {
+              "type": "string",
+              "format": "date",
+              "description": "Date of the last period (DDR).",
+              "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$"
+            },
+            "cycle_anomalies": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "enum": [
+                  "spaniomenorrhea",
+                  "oligomenorrhea",
+                  "amenorrhea",
+                  "menorrhagia",
+                  "metrorrhagia",
+                  "dysmenorrhea"
+                ]
+              },
+              "description": "Known cycle anomalies: spaniomenorrhea (rare periods), oligomenorrhea (light periods), amenorrhea (no periods), menorrhagia (heavy periods), metrorrhagia (bleeding between periods), dysmenorrhea (painful periods). Optional; empty or absent = none known."
+            },
+            "menopause": {
+              "type": "boolean",
+              "description": "True if menopause has been reached."
+            },
+            "pregnancies_count": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Number of pregnancies (gestité)."
+            },
+            "births_count": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Number of births (parité)."
+            },
+            "delivery_modes": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "enum": ["vaginal", "caesarean", "instrumental", "unknown"]
+              },
+              "description": "Mode(s) of delivery used so far. Optional."
+            },
+            "miscarriages_count": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Number of miscarriages."
+            },
+            "contraception": {
+              "type": "string",
+              "description": "Contraceptive method, or 'Aucune'."
+            },
+            "contraception_effects": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "enum": [
+                  "pain",
+                  "nausea",
+                  "weight_change",
+                  "hair_or_skin_changes",
+                  "other"
+                ]
+              },
+              "description": "Effects felt under contraception. Optional; empty or absent = none reported."
+            },
+            "pregnancy": {
+              "type": "object",
+              "required": ["status"],
+              "additionalProperties": false,
+              "properties": {
+                "status": {
+                  "enum": ["not_pregnant", "suspected", "confirmed", "unknown"],
+                  "description": "Current pregnancy status."
+                },
+                "test_done": {
+                  "type": "boolean"
+                },
+                "test_result": {
+                  "enum": ["positive", "negative", "unknown"]
+                },
+                "follow_up_in_progress": {
+                  "type": "boolean",
+                  "description": "Is the pregnancy already followed by a doctor?"
+                },
+                "expected_delivery_date": {
+                  "type": "string",
+                  "format": "date",
+                  "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$"
+                }
+              }
+            }
+          }
+        },
+        "medical_history": {
+          "description": "Previous and current medical conditions, including chronic diseases.",
+          "allOf": [
+            {
+              "$ref": "#/$defs/listBlock"
+            },
+            {
+              "properties": {
+                "items": {
+                  "items": {
+                    "type": "object",
+                    "required": ["condition", "type", "since_year"],
+                    "additionalProperties": false,
+                    "properties": {
+                      "condition": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "type": {
+                        "enum": ["chronic", "current", "past"],
+                        "description": "chronic = long-term disease. current = ongoing, not chronic. past = resolved."
+                      },
+                      "since_year": {
+                        "type": ["integer", "null"],
+                        "minimum": 1900,
+                        "maximum": 2100
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "medications": {
+          "description": "Current medications, dosages and frequency of use.",
+          "allOf": [
+            {
+              "$ref": "#/$defs/listBlock"
+            },
+            {
+              "properties": {
+                "items": {
+                  "items": {
+                    "type": "object",
+                    "required": ["name", "dose", "frequency", "indication"],
+                    "additionalProperties": false,
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "dose": {
+                        "type": ["string", "null"]
+                      },
+                      "frequency": {
+                        "type": ["string", "null"]
+                      },
+                      "indication": {
+                        "type": ["string", "null"]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "vaccinations": {
+          "description": "Vaccinations received (e.g. BCG, DTP, hepatitis B, COVID-19), with year if known. Optional: leave out if not collected. status 'none' = no vaccination, 'unknown' = not known.",
+          "allOf": [
+            {
+              "$ref": "#/$defs/listBlock"
+            },
+            {
+              "properties": {
+                "items": {
+                  "items": {
+                    "type": "object",
+                    "required": ["vaccine", "year"],
+                    "additionalProperties": false,
+                    "properties": {
+                      "vaccine": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "year": {
+                        "type": ["integer", "null"],
+                        "minimum": 1900,
+                        "maximum": 2100
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "allergies": {
+          "description": "Known drug, food or other allergies and their reactions.",
+          "allOf": [
+            {
+              "$ref": "#/$defs/listBlock"
+            },
+            {
+              "properties": {
+                "items": {
+                  "items": {
+                    "type": "object",
+                    "required": ["substance", "type", "reaction", "severity"],
+                    "additionalProperties": false,
+                    "properties": {
+                      "substance": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "type": {
+                        "enum": ["drug", "food", "other"]
+                      },
+                      "reaction": {
+                        "type": "string"
+                      },
+                      "severity": {
+                        "enum": ["mild", "moderate", "severe", "unknown"]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "surgical_history": {
+          "description": "Previous surgeries and their dates, if available.",
+          "allOf": [
+            {
+              "$ref": "#/$defs/listBlock"
+            },
+            {
+              "properties": {
+                "items": {
+                  "items": {
+                    "type": "object",
+                    "required": ["procedure", "year"],
+                    "additionalProperties": false,
+                    "properties": {
+                      "procedure": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "year": {
+                        "type": ["integer", "null"],
+                        "minimum": 1900,
+                        "maximum": 2100
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "family_history": {
+          "description": "Relevant medical conditions in the patient's family.",
+          "allOf": [
+            {
+              "$ref": "#/$defs/listBlock"
+            },
+            {
+              "properties": {
+                "items": {
+                  "items": {
+                    "type": "object",
+                    "required": ["condition", "relative"],
+                    "additionalProperties": false,
+                    "properties": {
+                      "condition": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "relative": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "lifestyle": {
+          "description": "Lifestyle and habits. Free list: each item is any aspect with its details.",
+          "allOf": [
+            {
+              "$ref": "#/$defs/listBlock"
+            },
+            {
+              "properties": {
+                "items": {
+                  "items": {
+                    "type": "object",
+                    "required": ["aspect", "details"],
+                    "additionalProperties": false,
+                    "properties": {
+                      "aspect": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "Free label: smoking, alcohol, physical activity, diet, sleep, work, travel... anything relevant."
+                      },
+                      "details": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "previous_diagnoses": {
+          "description": "Conditions previously diagnosed by a healthcare professional.",
+          "allOf": [
+            {
+              "$ref": "#/$defs/listBlock"
+            },
+            {
+              "properties": {
+                "items": {
+                  "items": {
+                    "type": "object",
+                    "required": ["diagnosis", "year", "diagnosed_by"],
+                    "additionalProperties": false,
+                    "properties": {
+                      "diagnosis": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "year": {
+                        "type": ["integer", "null"],
+                        "minimum": 1900,
+                        "maximum": 2100
+                      },
+                      "diagnosed_by": {
+                        "type": ["string", "null"],
+                        "description": "Who made the diagnosis (speciality or doctor), if known."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "hospitalization_history": {
+          "description": "Previous hospital admissions and their reasons.",
+          "allOf": [
+            {
+              "$ref": "#/$defs/listBlock"
+            },
+            {
+              "properties": {
+                "items": {
+                  "items": {
+                    "type": "object",
+                    "required": ["reason", "year"],
+                    "additionalProperties": false,
+                    "properties": {
+                      "reason": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "year": {
+                        "type": ["integer", "null"],
+                        "minimum": 1900,
+                        "maximum": 2100
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "ongoing_follow_up": {
+          "description": "Current medical monitoring or specialist follow-up.",
+          "allOf": [
+            {
+              "$ref": "#/$defs/listBlock"
+            },
+            {
+              "properties": {
+                "items": {
+                  "items": {
+                    "type": "object",
+                    "required": ["reason", "specialty", "frequency"],
+                    "additionalProperties": false,
+                    "properties": {
+                      "reason": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "What is monitored."
+                      },
+                      "specialty": {
+                        "type": ["string", "null"]
+                      },
+                      "frequency": {
+                        "type": ["string", "null"]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "anyOf": [
+        {
+          "required": ["age"]
+        },
+        {
+          "required": ["date_of_birth"]
+        }
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "sex": {
+                "const": "female"
+              }
+            },
+            "required": ["sex"]
+          },
+          "then": {
+            "required": ["female_profile"]
+          },
+          "else": {
+            "properties": {
+              "female_profile": false
+            }
+          }
+        }
+      ]
+    },
+    "conversation": {
+      "type": "object",
+      "required": ["language", "exchanges", "closing"],
+      "additionalProperties": false,
+      "properties": {
+        "language": {
+          "enum": ["darja", "french", "arabic_msa", "mixed"],
+          "description": "Language of the conversation (Darja by default)."
+        },
+        "exchanges": {
+          "type": "array",
+          "minItems": 0,
+          "items": {
+            "$ref": "#/$defs/exchange"
+          }
+        },
+        "closing": {
+          "$ref": "#/$defs/closing"
+        }
+      }
+    },
+    "summary_fr": {
+      "type": "object",
+      "required": [
+        "conversation_status",
+        "text",
+        "collected_information",
+        "unanswered_fields",
+        "refused_information",
+        "skipped_information",
+        "medical_questions_forwarded",
+        "profile_discrepancies"
+      ],
+      "additionalProperties": false,
+      "description": "Resolved final-state summary in French. It is not a one-to-one copy of extracted items and must consolidate the collected facts, original patient answers, optional normalized values, unanswered/refused/skipped information, doctor-forwarded medical questions, and profile discrepancies preserving both values.",
+      "properties": {
+        "conversation_status": {
+          "enum": ["completed", "escalated", "incomplete", "abandoned"]
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Readable consolidated French summary of the final conversation state."
+        },
+        "collected_information": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/summaryInformation"
+          }
+        },
+        "unanswered_fields": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Relevant fields that remain unanswered at closure."
+        },
+        "refused_information": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["field"],
+            "additionalProperties": false,
+            "properties": {
+              "field": {
+                "$ref": "#/$defs/fieldKey"
+              },
+              "label": {
+                "type": "string"
+              },
+              "note": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "skipped_information": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["field"],
+            "additionalProperties": false,
+            "properties": {
+              "field": {
+                "$ref": "#/$defs/fieldKey"
+              },
+              "label": {
+                "type": "string"
+              },
+              "note": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "medical_questions_forwarded": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Medical questions from the patient that were forwarded to the doctor; do not answer them."
+        },
+        "profile_discrepancies": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/profileDiscrepancy"
+          },
+          "description": "All profile discrepancies identified during this consultation, retaining both the original profile snapshot and the new patient-reported value for clinician review."
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "category": {
+            "const": "general_medicine"
+          }
+        },
+        "required": ["category"]
+      },
+      "then": {
+        "properties": {
+          "conversation": {
+            "properties": {
+              "exchanges": {
+                "items": {
+                  "properties": {
+                    "question": {
+                      "properties": {
+                        "asks": {
+                          "enum": [
+                            "appetite_weight_change",
+                            "associated_symptoms",
+                            "character",
+                            "chief_complaint",
+                            "cough",
+                            "family_occurrence",
+                            "fatigue",
+                            "fever",
+                            "frequency",
+                            "impact_daily_life",
+                            "location",
+                            "medication_adherence",
+                            "onset_duration",
+                            "onset_mode",
+                            "other_symptom",
+                            "previous_episodes",
+                            "progression",
+                            "radiation",
+                            "recent_measurements",
+                            "red_flags",
+                            "relieving_factors",
+                            "severity",
+                            "time_of_day",
+                            "treatments_taken",
+                            "triggers"
+                          ]
+                        }
+                      }
+                    },
+                    "answer": {
+                      "properties": {
+                        "extracted": {
+                          "items": {
+                            "properties": {
+                              "field": {
+                                "enum": [
+                                  "appetite_weight_change",
+                                  "associated_symptoms",
+                                  "character",
+                                  "chief_complaint",
+                                  "cough",
+                                  "family_occurrence",
+                                  "fatigue",
+                                  "fever",
+                                  "frequency",
+                                  "impact_daily_life",
+                                  "location",
+                                  "medication_adherence",
+                                  "onset_duration",
+                                  "onset_mode",
+                                  "other_symptom",
+                                  "previous_episodes",
+                                  "progression",
+                                  "radiation",
+                                  "recent_measurements",
+                                  "red_flags",
+                                  "relieving_factors",
+                                  "severity",
+                                  "time_of_day",
+                                  "treatments_taken",
+                                  "triggers"
+                                ]
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "summary_fr": {
+            "properties": {
+              "collected_information": {
+                "items": {
+                  "properties": {
+                    "field": {
+                      "enum": [
+                        "appetite_weight_change",
+                        "associated_symptoms",
+                        "character",
+                        "chief_complaint",
+                        "cough",
+                        "family_occurrence",
+                        "fatigue",
+                        "fever",
+                        "frequency",
+                        "impact_daily_life",
+                        "location",
+                        "medication_adherence",
+                        "onset_duration",
+                        "onset_mode",
+                        "other_symptom",
+                        "previous_episodes",
+                        "progression",
+                        "radiation",
+                        "recent_measurements",
+                        "red_flags",
+                        "relieving_factors",
+                        "severity",
+                        "time_of_day",
+                        "treatments_taken",
+                        "triggers"
+                      ]
+                    }
+                  }
+                }
+              },
+              "refused_information": {
+                "items": {
+                  "properties": {
+                    "field": {
+                      "enum": [
+                        "appetite_weight_change",
+                        "associated_symptoms",
+                        "character",
+                        "chief_complaint",
+                        "cough",
+                        "family_occurrence",
+                        "fatigue",
+                        "fever",
+                        "frequency",
+                        "impact_daily_life",
+                        "location",
+                        "medication_adherence",
+                        "onset_duration",
+                        "onset_mode",
+                        "other_symptom",
+                        "previous_episodes",
+                        "progression",
+                        "radiation",
+                        "recent_measurements",
+                        "red_flags",
+                        "relieving_factors",
+                        "severity",
+                        "time_of_day",
+                        "treatments_taken",
+                        "triggers"
+                      ]
+                    }
+                  }
+                }
+              },
+              "skipped_information": {
+                "items": {
+                  "properties": {
+                    "field": {
+                      "enum": [
+                        "appetite_weight_change",
+                        "associated_symptoms",
+                        "character",
+                        "chief_complaint",
+                        "cough",
+                        "family_occurrence",
+                        "fatigue",
+                        "fever",
+                        "frequency",
+                        "impact_daily_life",
+                        "location",
+                        "medication_adherence",
+                        "onset_duration",
+                        "onset_mode",
+                        "other_symptom",
+                        "previous_episodes",
+                        "progression",
+                        "radiation",
+                        "recent_measurements",
+                        "red_flags",
+                        "relieving_factors",
+                        "severity",
+                        "time_of_day",
+                        "treatments_taken",
+                        "triggers"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "category": {
+            "const": "cardiology"
+          }
+        },
+        "required": ["category"]
+      },
+      "then": {
+        "properties": {
+          "conversation": {
+            "properties": {
+              "exchanges": {
+                "items": {
+                  "properties": {
+                    "question": {
+                      "properties": {
+                        "asks": {
+                          "enum": [
+                            "associated_symptoms",
+                            "character",
+                            "chief_complaint",
+                            "cough",
+                            "effort_tolerance",
+                            "fainting",
+                            "family_occurrence",
+                            "frequency",
+                            "hemoptysis",
+                            "impact_daily_life",
+                            "leg_swelling",
+                            "location",
+                            "medication_adherence",
+                            "onset_duration",
+                            "onset_mode",
+                            "other_symptom",
+                            "palpitations",
+                            "previous_episodes",
+                            "progression",
+                            "radiation",
+                            "recent_measurements",
+                            "red_flags",
+                            "relieving_factors",
+                            "severity",
+                            "shortness_of_breath",
+                            "time_of_day",
+                            "treatments_taken",
+                            "triggers"
+                          ]
+                        }
+                      }
+                    },
+                    "answer": {
+                      "properties": {
+                        "extracted": {
+                          "items": {
+                            "properties": {
+                              "field": {
+                                "enum": [
+                                  "associated_symptoms",
+                                  "character",
+                                  "chief_complaint",
+                                  "cough",
+                                  "effort_tolerance",
+                                  "fainting",
+                                  "family_occurrence",
+                                  "frequency",
+                                  "hemoptysis",
+                                  "impact_daily_life",
+                                  "leg_swelling",
+                                  "location",
+                                  "medication_adherence",
+                                  "onset_duration",
+                                  "onset_mode",
+                                  "other_symptom",
+                                  "palpitations",
+                                  "previous_episodes",
+                                  "progression",
+                                  "radiation",
+                                  "recent_measurements",
+                                  "red_flags",
+                                  "relieving_factors",
+                                  "severity",
+                                  "shortness_of_breath",
+                                  "time_of_day",
+                                  "treatments_taken",
+                                  "triggers"
+                                ]
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "summary_fr": {
+            "properties": {
+              "collected_information": {
+                "items": {
+                  "properties": {
+                    "field": {
+                      "enum": [
+                        "associated_symptoms",
+                        "character",
+                        "chief_complaint",
+                        "cough",
+                        "effort_tolerance",
+                        "fainting",
+                        "family_occurrence",
+                        "frequency",
+                        "hemoptysis",
+                        "impact_daily_life",
+                        "leg_swelling",
+                        "location",
+                        "medication_adherence",
+                        "onset_duration",
+                        "onset_mode",
+                        "other_symptom",
+                        "palpitations",
+                        "previous_episodes",
+                        "progression",
+                        "radiation",
+                        "recent_measurements",
+                        "red_flags",
+                        "relieving_factors",
+                        "severity",
+                        "shortness_of_breath",
+                        "time_of_day",
+                        "treatments_taken",
+                        "triggers"
+                      ]
+                    }
+                  }
+                }
+              },
+              "refused_information": {
+                "items": {
+                  "properties": {
+                    "field": {
+                      "enum": [
+                        "associated_symptoms",
+                        "character",
+                        "chief_complaint",
+                        "cough",
+                        "effort_tolerance",
+                        "fainting",
+                        "family_occurrence",
+                        "frequency",
+                        "hemoptysis",
+                        "impact_daily_life",
+                        "leg_swelling",
+                        "location",
+                        "medication_adherence",
+                        "onset_duration",
+                        "onset_mode",
+                        "other_symptom",
+                        "palpitations",
+                        "previous_episodes",
+                        "progression",
+                        "radiation",
+                        "recent_measurements",
+                        "red_flags",
+                        "relieving_factors",
+                        "severity",
+                        "shortness_of_breath",
+                        "time_of_day",
+                        "treatments_taken",
+                        "triggers"
+                      ]
+                    }
+                  }
+                }
+              },
+              "skipped_information": {
+                "items": {
+                  "properties": {
+                    "field": {
+                      "enum": [
+                        "associated_symptoms",
+                        "character",
+                        "chief_complaint",
+                        "cough",
+                        "effort_tolerance",
+                        "fainting",
+                        "family_occurrence",
+                        "frequency",
+                        "hemoptysis",
+                        "impact_daily_life",
+                        "leg_swelling",
+                        "location",
+                        "medication_adherence",
+                        "onset_duration",
+                        "onset_mode",
+                        "other_symptom",
+                        "palpitations",
+                        "previous_episodes",
+                        "progression",
+                        "radiation",
+                        "recent_measurements",
+                        "red_flags",
+                        "relieving_factors",
+                        "severity",
+                        "shortness_of_breath",
+                        "time_of_day",
+                        "treatments_taken",
+                        "triggers"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "category": {
+            "const": "neurology"
+          }
+        },
+        "required": ["category"]
+      },
+      "then": {
+        "properties": {
+          "conversation": {
+            "properties": {
+              "exchanges": {
+                "items": {
+                  "properties": {
+                    "question": {
+                      "properties": {
+                        "asks": {
+                          "enum": [
+                            "associated_symptoms",
+                            "character",
+                            "chief_complaint",
+                            "confusion",
+                            "dizziness",
+                            "fainting",
+                            "family_occurrence",
+                            "frequency",
+                            "gait_balance_problems",
+                            "head_injury",
+                            "impact_daily_life",
+                            "location",
+                            "medication_adherence",
+                            "memory_problems",
+                            "mood_behavior_changes",
+                            "onset_duration",
+                            "onset_mode",
+                            "other_symptom",
+                            "previous_episodes",
+                            "progression",
+                            "recent_measurements",
+                            "red_flags",
+                            "relieving_factors",
+                            "seizures",
+                            "severity",
+                            "sexual_genital_disorders",
+                            "speech_language_trouble",
+                            "sphincter_disorders",
+                            "time_of_day",
+                            "treatments_taken",
+                            "triggers",
+                            "vision_changes",
+                            "weakness_or_numbness"
+                          ]
+                        }
+                      }
+                    },
+                    "answer": {
+                      "properties": {
+                        "extracted": {
+                          "items": {
+                            "properties": {
+                              "field": {
+                                "enum": [
+                                  "associated_symptoms",
+                                  "character",
+                                  "chief_complaint",
+                                  "confusion",
+                                  "dizziness",
+                                  "fainting",
+                                  "family_occurrence",
+                                  "frequency",
+                                  "gait_balance_problems",
+                                  "head_injury",
+                                  "impact_daily_life",
+                                  "location",
+                                  "medication_adherence",
+                                  "memory_problems",
+                                  "mood_behavior_changes",
+                                  "onset_duration",
+                                  "onset_mode",
+                                  "other_symptom",
+                                  "previous_episodes",
+                                  "progression",
+                                  "recent_measurements",
+                                  "red_flags",
+                                  "relieving_factors",
+                                  "seizures",
+                                  "severity",
+                                  "sexual_genital_disorders",
+                                  "speech_language_trouble",
+                                  "sphincter_disorders",
+                                  "time_of_day",
+                                  "treatments_taken",
+                                  "triggers",
+                                  "vision_changes",
+                                  "weakness_or_numbness"
+                                ]
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "summary_fr": {
+            "properties": {
+              "collected_information": {
+                "items": {
+                  "properties": {
+                    "field": {
+                      "enum": [
+                        "associated_symptoms",
+                        "character",
+                        "chief_complaint",
+                        "confusion",
+                        "dizziness",
+                        "fainting",
+                        "family_occurrence",
+                        "frequency",
+                        "gait_balance_problems",
+                        "head_injury",
+                        "impact_daily_life",
+                        "location",
+                        "medication_adherence",
+                        "memory_problems",
+                        "mood_behavior_changes",
+                        "onset_duration",
+                        "onset_mode",
+                        "other_symptom",
+                        "previous_episodes",
+                        "progression",
+                        "recent_measurements",
+                        "red_flags",
+                        "relieving_factors",
+                        "seizures",
+                        "severity",
+                        "sexual_genital_disorders",
+                        "speech_language_trouble",
+                        "sphincter_disorders",
+                        "time_of_day",
+                        "treatments_taken",
+                        "triggers",
+                        "vision_changes",
+                        "weakness_or_numbness"
+                      ]
+                    }
+                  }
+                }
+              },
+              "refused_information": {
+                "items": {
+                  "properties": {
+                    "field": {
+                      "enum": [
+                        "associated_symptoms",
+                        "character",
+                        "chief_complaint",
+                        "confusion",
+                        "dizziness",
+                        "fainting",
+                        "family_occurrence",
+                        "frequency",
+                        "gait_balance_problems",
+                        "head_injury",
+                        "impact_daily_life",
+                        "location",
+                        "medication_adherence",
+                        "memory_problems",
+                        "mood_behavior_changes",
+                        "onset_duration",
+                        "onset_mode",
+                        "other_symptom",
+                        "previous_episodes",
+                        "progression",
+                        "recent_measurements",
+                        "red_flags",
+                        "relieving_factors",
+                        "seizures",
+                        "severity",
+                        "sexual_genital_disorders",
+                        "speech_language_trouble",
+                        "sphincter_disorders",
+                        "time_of_day",
+                        "treatments_taken",
+                        "triggers",
+                        "vision_changes",
+                        "weakness_or_numbness"
+                      ]
+                    }
+                  }
+                }
+              },
+              "skipped_information": {
+                "items": {
+                  "properties": {
+                    "field": {
+                      "enum": [
+                        "associated_symptoms",
+                        "character",
+                        "chief_complaint",
+                        "confusion",
+                        "dizziness",
+                        "fainting",
+                        "family_occurrence",
+                        "frequency",
+                        "gait_balance_problems",
+                        "head_injury",
+                        "impact_daily_life",
+                        "location",
+                        "medication_adherence",
+                        "memory_problems",
+                        "mood_behavior_changes",
+                        "onset_duration",
+                        "onset_mode",
+                        "other_symptom",
+                        "previous_episodes",
+                        "progression",
+                        "recent_measurements",
+                        "red_flags",
+                        "relieving_factors",
+                        "seizures",
+                        "severity",
+                        "sexual_genital_disorders",
+                        "speech_language_trouble",
+                        "sphincter_disorders",
+                        "time_of_day",
+                        "treatments_taken",
+                        "triggers",
+                        "vision_changes",
+                        "weakness_or_numbness"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "category": {
+            "const": "gastroenterology"
+          }
+        },
+        "required": ["category"]
+      },
+      "then": {
+        "properties": {
+          "conversation": {
+            "properties": {
+              "exchanges": {
+                "items": {
+                  "properties": {
+                    "question": {
+                      "properties": {
+                        "asks": {
+                          "enum": [
+                            "appetite_weight_change",
+                            "associated_symptoms",
+                            "character",
+                            "chief_complaint",
+                            "constipation",
+                            "diarrhea",
+                            "dysphagia",
+                            "family_occurrence",
+                            "frequency",
+                            "heartburn_regurgitation",
+                            "hematemesis",
+                            "impact_daily_life",
+                            "jaundice",
+                            "location",
+                            "medication_adherence",
+                            "nausea_vomiting",
+                            "onset_duration",
+                            "onset_mode",
+                            "other_symptom",
+                            "previous_episodes",
+                            "progression",
+                            "radiation",
+                            "recent_measurements",
+                            "rectal_bleeding",
+                            "red_flags",
+                            "relation_to_meals",
+                            "relieving_factors",
+                            "severity",
+                            "stool_changes",
+                            "time_of_day",
+                            "treatments_taken",
+                            "triggers",
+                            "vomit_details",
+                            "water_food_exposure"
+                          ]
+                        }
+                      }
+                    },
+                    "answer": {
+                      "properties": {
+                        "extracted": {
+                          "items": {
+                            "properties": {
+                              "field": {
+                                "enum": [
+                                  "appetite_weight_change",
+                                  "associated_symptoms",
+                                  "character",
+                                  "chief_complaint",
+                                  "constipation",
+                                  "diarrhea",
+                                  "dysphagia",
+                                  "family_occurrence",
+                                  "frequency",
+                                  "heartburn_regurgitation",
+                                  "hematemesis",
+                                  "impact_daily_life",
+                                  "jaundice",
+                                  "location",
+                                  "medication_adherence",
+                                  "nausea_vomiting",
+                                  "onset_duration",
+                                  "onset_mode",
+                                  "other_symptom",
+                                  "previous_episodes",
+                                  "progression",
+                                  "radiation",
+                                  "recent_measurements",
+                                  "rectal_bleeding",
+                                  "red_flags",
+                                  "relation_to_meals",
+                                  "relieving_factors",
+                                  "severity",
+                                  "stool_changes",
+                                  "time_of_day",
+                                  "treatments_taken",
+                                  "triggers",
+                                  "vomit_details",
+                                  "water_food_exposure"
+                                ]
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "summary_fr": {
+            "properties": {
+              "collected_information": {
+                "items": {
+                  "properties": {
+                    "field": {
+                      "enum": [
+                        "appetite_weight_change",
+                        "associated_symptoms",
+                        "character",
+                        "chief_complaint",
+                        "constipation",
+                        "diarrhea",
+                        "dysphagia",
+                        "family_occurrence",
+                        "frequency",
+                        "heartburn_regurgitation",
+                        "hematemesis",
+                        "impact_daily_life",
+                        "jaundice",
+                        "location",
+                        "medication_adherence",
+                        "nausea_vomiting",
+                        "onset_duration",
+                        "onset_mode",
+                        "other_symptom",
+                        "previous_episodes",
+                        "progression",
+                        "radiation",
+                        "recent_measurements",
+                        "rectal_bleeding",
+                        "red_flags",
+                        "relation_to_meals",
+                        "relieving_factors",
+                        "severity",
+                        "stool_changes",
+                        "time_of_day",
+                        "treatments_taken",
+                        "triggers",
+                        "vomit_details",
+                        "water_food_exposure"
+                      ]
+                    }
+                  }
+                }
+              },
+              "refused_information": {
+                "items": {
+                  "properties": {
+                    "field": {
+                      "enum": [
+                        "appetite_weight_change",
+                        "associated_symptoms",
+                        "character",
+                        "chief_complaint",
+                        "constipation",
+                        "diarrhea",
+                        "dysphagia",
+                        "family_occurrence",
+                        "frequency",
+                        "heartburn_regurgitation",
+                        "hematemesis",
+                        "impact_daily_life",
+                        "jaundice",
+                        "location",
+                        "medication_adherence",
+                        "nausea_vomiting",
+                        "onset_duration",
+                        "onset_mode",
+                        "other_symptom",
+                        "previous_episodes",
+                        "progression",
+                        "radiation",
+                        "recent_measurements",
+                        "rectal_bleeding",
+                        "red_flags",
+                        "relation_to_meals",
+                        "relieving_factors",
+                        "severity",
+                        "stool_changes",
+                        "time_of_day",
+                        "treatments_taken",
+                        "triggers",
+                        "vomit_details",
+                        "water_food_exposure"
+                      ]
+                    }
+                  }
+                }
+              },
+              "skipped_information": {
+                "items": {
+                  "properties": {
+                    "field": {
+                      "enum": [
+                        "appetite_weight_change",
+                        "associated_symptoms",
+                        "character",
+                        "chief_complaint",
+                        "constipation",
+                        "diarrhea",
+                        "dysphagia",
+                        "family_occurrence",
+                        "frequency",
+                        "heartburn_regurgitation",
+                        "hematemesis",
+                        "impact_daily_life",
+                        "jaundice",
+                        "location",
+                        "medication_adherence",
+                        "nausea_vomiting",
+                        "onset_duration",
+                        "onset_mode",
+                        "other_symptom",
+                        "previous_episodes",
+                        "progression",
+                        "radiation",
+                        "recent_measurements",
+                        "rectal_bleeding",
+                        "red_flags",
+                        "relation_to_meals",
+                        "relieving_factors",
+                        "severity",
+                        "stool_changes",
+                        "time_of_day",
+                        "treatments_taken",
+                        "triggers",
+                        "vomit_details",
+                        "water_food_exposure"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "category": {
+            "const": "pulmonology"
+          }
+        },
+        "required": ["category"]
+      },
+      "then": {
+        "properties": {
+          "conversation": {
+            "properties": {
+              "exchanges": {
+                "items": {
+                  "properties": {
+                    "question": {
+                      "properties": {
+                        "asks": {
+                          "enum": [
+                            "associated_symptoms",
+                            "character",
+                            "chief_complaint",
+                            "cough",
+                            "effort_tolerance",
+                            "exposure",
+                            "family_occurrence",
+                            "fever",
+                            "frequency",
+                            "hemoptysis",
+                            "impact_daily_life",
+                            "location",
+                            "medication_adherence",
+                            "onset_duration",
+                            "onset_mode",
+                            "other_symptom",
+                            "previous_episodes",
+                            "progression",
+                            "radiation",
+                            "recent_measurements",
+                            "red_flags",
+                            "relieving_factors",
+                            "severity",
+                            "shortness_of_breath",
+                            "sputum",
+                            "tb_contact",
+                            "time_of_day",
+                            "treatments_taken",
+                            "triggers",
+                            "vomique",
+                            "wheezing"
+                          ]
+                        }
+                      }
+                    },
+                    "answer": {
+                      "properties": {
+                        "extracted": {
+                          "items": {
+                            "properties": {
+                              "field": {
+                                "enum": [
+                                  "associated_symptoms",
+                                  "character",
+                                  "chief_complaint",
+                                  "cough",
+                                  "effort_tolerance",
+                                  "exposure",
+                                  "family_occurrence",
+                                  "fever",
+                                  "frequency",
+                                  "hemoptysis",
+                                  "impact_daily_life",
+                                  "location",
+                                  "medication_adherence",
+                                  "onset_duration",
+                                  "onset_mode",
+                                  "other_symptom",
+                                  "previous_episodes",
+                                  "progression",
+                                  "radiation",
+                                  "recent_measurements",
+                                  "red_flags",
+                                  "relieving_factors",
+                                  "severity",
+                                  "shortness_of_breath",
+                                  "sputum",
+                                  "tb_contact",
+                                  "time_of_day",
+                                  "treatments_taken",
+                                  "triggers",
+                                  "vomique",
+                                  "wheezing"
+                                ]
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "summary_fr": {
+            "properties": {
+              "collected_information": {
+                "items": {
+                  "properties": {
+                    "field": {
+                      "enum": [
+                        "associated_symptoms",
+                        "character",
+                        "chief_complaint",
+                        "cough",
+                        "effort_tolerance",
+                        "exposure",
+                        "family_occurrence",
+                        "fever",
+                        "frequency",
+                        "hemoptysis",
+                        "impact_daily_life",
+                        "location",
+                        "medication_adherence",
+                        "onset_duration",
+                        "onset_mode",
+                        "other_symptom",
+                        "previous_episodes",
+                        "progression",
+                        "radiation",
+                        "recent_measurements",
+                        "red_flags",
+                        "relieving_factors",
+                        "severity",
+                        "shortness_of_breath",
+                        "sputum",
+                        "tb_contact",
+                        "time_of_day",
+                        "treatments_taken",
+                        "triggers",
+                        "vomique",
+                        "wheezing"
+                      ]
+                    }
+                  }
+                }
+              },
+              "refused_information": {
+                "items": {
+                  "properties": {
+                    "field": {
+                      "enum": [
+                        "associated_symptoms",
+                        "character",
+                        "chief_complaint",
+                        "cough",
+                        "effort_tolerance",
+                        "exposure",
+                        "family_occurrence",
+                        "fever",
+                        "frequency",
+                        "hemoptysis",
+                        "impact_daily_life",
+                        "location",
+                        "medication_adherence",
+                        "onset_duration",
+                        "onset_mode",
+                        "other_symptom",
+                        "previous_episodes",
+                        "progression",
+                        "radiation",
+                        "recent_measurements",
+                        "red_flags",
+                        "relieving_factors",
+                        "severity",
+                        "shortness_of_breath",
+                        "sputum",
+                        "tb_contact",
+                        "time_of_day",
+                        "treatments_taken",
+                        "triggers",
+                        "vomique",
+                        "wheezing"
+                      ]
+                    }
+                  }
+                }
+              },
+              "skipped_information": {
+                "items": {
+                  "properties": {
+                    "field": {
+                      "enum": [
+                        "associated_symptoms",
+                        "character",
+                        "chief_complaint",
+                        "cough",
+                        "effort_tolerance",
+                        "exposure",
+                        "family_occurrence",
+                        "fever",
+                        "frequency",
+                        "hemoptysis",
+                        "impact_daily_life",
+                        "location",
+                        "medication_adherence",
+                        "onset_duration",
+                        "onset_mode",
+                        "other_symptom",
+                        "previous_episodes",
+                        "progression",
+                        "radiation",
+                        "recent_measurements",
+                        "red_flags",
+                        "relieving_factors",
+                        "severity",
+                        "shortness_of_breath",
+                        "sputum",
+                        "tb_contact",
+                        "time_of_day",
+                        "treatments_taken",
+                        "triggers",
+                        "vomique",
+                        "wheezing"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "category": {
+            "const": "gynecology"
+          }
+        },
+        "required": ["category"]
+      },
+      "then": {
+        "properties": {
+          "conversation": {
+            "properties": {
+              "exchanges": {
+                "items": {
+                  "properties": {
+                    "question": {
+                      "properties": {
+                        "asks": {
+                          "enum": [
+                            "abnormal_bleeding",
+                            "associated_symptoms",
+                            "breast_symptoms",
+                            "character",
+                            "chief_complaint",
+                            "contraception_effects",
+                            "cycle_anomalies",
+                            "family_occurrence",
+                            "frequency",
+                            "impact_daily_life",
+                            "location",
+                            "medication_adherence",
+                            "menstrual_changes",
+                            "onset_duration",
+                            "onset_mode",
+                            "other_symptom",
+                            "pregnancy_possibility",
+                            "previous_episodes",
+                            "progression",
+                            "radiation",
+                            "recent_measurements",
+                            "red_flags",
+                            "relieving_factors",
+                            "severity",
+                            "time_of_day",
+                            "treatments_taken",
+                            "triggers",
+                            "urinary_symptoms",
+                            "vaginal_discharge"
+                          ]
+                        }
+                      }
+                    },
+                    "answer": {
+                      "properties": {
+                        "extracted": {
+                          "items": {
+                            "properties": {
+                              "field": {
+                                "enum": [
+                                  "abnormal_bleeding",
+                                  "associated_symptoms",
+                                  "breast_symptoms",
+                                  "character",
+                                  "chief_complaint",
+                                  "contraception_effects",
+                                  "cycle_anomalies",
+                                  "family_occurrence",
+                                  "frequency",
+                                  "impact_daily_life",
+                                  "location",
+                                  "medication_adherence",
+                                  "menstrual_changes",
+                                  "onset_duration",
+                                  "onset_mode",
+                                  "other_symptom",
+                                  "pregnancy_possibility",
+                                  "previous_episodes",
+                                  "progression",
+                                  "radiation",
+                                  "recent_measurements",
+                                  "red_flags",
+                                  "relieving_factors",
+                                  "severity",
+                                  "time_of_day",
+                                  "treatments_taken",
+                                  "triggers",
+                                  "urinary_symptoms",
+                                  "vaginal_discharge"
+                                ]
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "summary_fr": {
+            "properties": {
+              "collected_information": {
+                "items": {
+                  "properties": {
+                    "field": {
+                      "enum": [
+                        "abnormal_bleeding",
+                        "associated_symptoms",
+                        "breast_symptoms",
+                        "character",
+                        "chief_complaint",
+                        "contraception_effects",
+                        "cycle_anomalies",
+                        "family_occurrence",
+                        "frequency",
+                        "impact_daily_life",
+                        "location",
+                        "medication_adherence",
+                        "menstrual_changes",
+                        "onset_duration",
+                        "onset_mode",
+                        "other_symptom",
+                        "pregnancy_possibility",
+                        "previous_episodes",
+                        "progression",
+                        "radiation",
+                        "recent_measurements",
+                        "red_flags",
+                        "relieving_factors",
+                        "severity",
+                        "time_of_day",
+                        "treatments_taken",
+                        "triggers",
+                        "urinary_symptoms",
+                        "vaginal_discharge"
+                      ]
+                    }
+                  }
+                }
+              },
+              "refused_information": {
+                "items": {
+                  "properties": {
+                    "field": {
+                      "enum": [
+                        "abnormal_bleeding",
+                        "associated_symptoms",
+                        "breast_symptoms",
+                        "character",
+                        "chief_complaint",
+                        "contraception_effects",
+                        "cycle_anomalies",
+                        "family_occurrence",
+                        "frequency",
+                        "impact_daily_life",
+                        "location",
+                        "medication_adherence",
+                        "menstrual_changes",
+                        "onset_duration",
+                        "onset_mode",
+                        "other_symptom",
+                        "pregnancy_possibility",
+                        "previous_episodes",
+                        "progression",
+                        "radiation",
+                        "recent_measurements",
+                        "red_flags",
+                        "relieving_factors",
+                        "severity",
+                        "time_of_day",
+                        "treatments_taken",
+                        "triggers",
+                        "urinary_symptoms",
+                        "vaginal_discharge"
+                      ]
+                    }
+                  }
+                }
+              },
+              "skipped_information": {
+                "items": {
+                  "properties": {
+                    "field": {
+                      "enum": [
+                        "abnormal_bleeding",
+                        "associated_symptoms",
+                        "breast_symptoms",
+                        "character",
+                        "chief_complaint",
+                        "contraception_effects",
+                        "cycle_anomalies",
+                        "family_occurrence",
+                        "frequency",
+                        "impact_daily_life",
+                        "location",
+                        "medication_adherence",
+                        "menstrual_changes",
+                        "onset_duration",
+                        "onset_mode",
+                        "other_symptom",
+                        "pregnancy_possibility",
+                        "previous_episodes",
+                        "progression",
+                        "radiation",
+                        "recent_measurements",
+                        "red_flags",
+                        "relieving_factors",
+                        "severity",
+                        "time_of_day",
+                        "treatments_taken",
+                        "triggers",
+                        "urinary_symptoms",
+                        "vaginal_discharge"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "patient": {
+                  "properties": {
+                    "sex": {
+                      "const": "female"
+                    }
+                  },
+                  "required": ["sex"]
+                }
+              },
+              "required": ["patient"]
+            },
+            "then": {
+              "properties": {
+                "patient": {
+                  "required": ["female_profile"]
+                }
+              }
+            },
+            "else": {
+              "properties": {
+                "patient": {
+                  "properties": {
+                    "female_profile": false
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "category": {
+            "const": "urology"
+          }
+        },
+        "required": ["category"]
+      },
+      "then": {
+        "properties": {
+          "conversation": {
+            "properties": {
+              "exchanges": {
+                "items": {
+                  "properties": {
+                    "question": {
+                      "properties": {
+                        "asks": {
+                          "enum": [
+                            "associated_symptoms",
+                            "character",
+                            "chief_complaint",
+                            "dysuria_burning",
+                            "family_occurrence",
+                            "fever",
+                            "frequency",
+                            "genital_symptoms",
+                            "hematuria",
+                            "impact_daily_life",
+                            "leg_swelling",
+                            "location",
+                            "loin_pain",
+                            "medication_adherence",
+                            "nausea_vomiting",
+                            "onset_duration",
+                            "onset_mode",
+                            "other_symptom",
+                            "previous_episodes",
+                            "progression",
+                            "pyuria",
+                            "radiation",
+                            "recent_measurements",
+                            "red_flags",
+                            "relieving_factors",
+                            "severity",
+                            "time_of_day",
+                            "treatments_taken",
+                            "triggers",
+                            "urinary_frequency",
+                            "urinary_incontinence",
+                            "urinary_stream",
+                            "urinary_symptoms",
+                            "urine_volume_change"
+                          ]
+                        }
+                      }
+                    },
+                    "answer": {
+                      "properties": {
+                        "extracted": {
+                          "items": {
+                            "properties": {
+                              "field": {
+                                "enum": [
+                                  "associated_symptoms",
+                                  "character",
+                                  "chief_complaint",
+                                  "dysuria_burning",
+                                  "family_occurrence",
+                                  "fever",
+                                  "frequency",
+                                  "genital_symptoms",
+                                  "hematuria",
+                                  "impact_daily_life",
+                                  "leg_swelling",
+                                  "location",
+                                  "loin_pain",
+                                  "medication_adherence",
+                                  "nausea_vomiting",
+                                  "onset_duration",
+                                  "onset_mode",
+                                  "other_symptom",
+                                  "previous_episodes",
+                                  "progression",
+                                  "pyuria",
+                                  "radiation",
+                                  "recent_measurements",
+                                  "red_flags",
+                                  "relieving_factors",
+                                  "severity",
+                                  "time_of_day",
+                                  "treatments_taken",
+                                  "triggers",
+                                  "urinary_frequency",
+                                  "urinary_incontinence",
+                                  "urinary_stream",
+                                  "urinary_symptoms",
+                                  "urine_volume_change"
+                                ]
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "summary_fr": {
+            "properties": {
+              "collected_information": {
+                "items": {
+                  "properties": {
+                    "field": {
+                      "enum": [
+                        "associated_symptoms",
+                        "character",
+                        "chief_complaint",
+                        "dysuria_burning",
+                        "family_occurrence",
+                        "fever",
+                        "frequency",
+                        "genital_symptoms",
+                        "hematuria",
+                        "impact_daily_life",
+                        "leg_swelling",
+                        "location",
+                        "loin_pain",
+                        "medication_adherence",
+                        "nausea_vomiting",
+                        "onset_duration",
+                        "onset_mode",
+                        "other_symptom",
+                        "previous_episodes",
+                        "progression",
+                        "pyuria",
+                        "radiation",
+                        "recent_measurements",
+                        "red_flags",
+                        "relieving_factors",
+                        "severity",
+                        "time_of_day",
+                        "treatments_taken",
+                        "triggers",
+                        "urinary_frequency",
+                        "urinary_incontinence",
+                        "urinary_stream",
+                        "urinary_symptoms",
+                        "urine_volume_change"
+                      ]
+                    }
+                  }
+                }
+              },
+              "refused_information": {
+                "items": {
+                  "properties": {
+                    "field": {
+                      "enum": [
+                        "associated_symptoms",
+                        "character",
+                        "chief_complaint",
+                        "dysuria_burning",
+                        "family_occurrence",
+                        "fever",
+                        "frequency",
+                        "genital_symptoms",
+                        "hematuria",
+                        "impact_daily_life",
+                        "leg_swelling",
+                        "location",
+                        "loin_pain",
+                        "medication_adherence",
+                        "nausea_vomiting",
+                        "onset_duration",
+                        "onset_mode",
+                        "other_symptom",
+                        "previous_episodes",
+                        "progression",
+                        "pyuria",
+                        "radiation",
+                        "recent_measurements",
+                        "red_flags",
+                        "relieving_factors",
+                        "severity",
+                        "time_of_day",
+                        "treatments_taken",
+                        "triggers",
+                        "urinary_frequency",
+                        "urinary_incontinence",
+                        "urinary_stream",
+                        "urinary_symptoms",
+                        "urine_volume_change"
+                      ]
+                    }
+                  }
+                }
+              },
+              "skipped_information": {
+                "items": {
+                  "properties": {
+                    "field": {
+                      "enum": [
+                        "associated_symptoms",
+                        "character",
+                        "chief_complaint",
+                        "dysuria_burning",
+                        "family_occurrence",
+                        "fever",
+                        "frequency",
+                        "genital_symptoms",
+                        "hematuria",
+                        "impact_daily_life",
+                        "leg_swelling",
+                        "location",
+                        "loin_pain",
+                        "medication_adherence",
+                        "nausea_vomiting",
+                        "onset_duration",
+                        "onset_mode",
+                        "other_symptom",
+                        "previous_episodes",
+                        "progression",
+                        "pyuria",
+                        "radiation",
+                        "recent_measurements",
+                        "red_flags",
+                        "relieving_factors",
+                        "severity",
+                        "time_of_day",
+                        "treatments_taken",
+                        "triggers",
+                        "urinary_frequency",
+                        "urinary_incontinence",
+                        "urinary_stream",
+                        "urinary_symptoms",
+                        "urine_volume_change"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "category": {
+            "const": "dermatology"
+          }
+        },
+        "required": ["category"]
+      },
+      "then": {
+        "properties": {
+          "conversation": {
+            "properties": {
+              "exchanges": {
+                "items": {
+                  "properties": {
+                    "question": {
+                      "properties": {
+                        "asks": {
+                          "enum": [
+                            "appetite_weight_change",
+                            "associated_symptoms",
+                            "character",
+                            "chief_complaint",
+                            "family_occurrence",
+                            "fever",
+                            "frequency",
+                            "hair_nail_changes",
+                            "impact_daily_life",
+                            "lesion_onset_evolution",
+                            "location",
+                            "medication_adherence",
+                            "onset_duration",
+                            "onset_mode",
+                            "other_symptom",
+                            "photosensitivity",
+                            "previous_episodes",
+                            "progression",
+                            "pruritus",
+                            "radiation",
+                            "recent_measurements",
+                            "red_flags",
+                            "relieving_factors",
+                            "severity",
+                            "skin_infection_exposure",
+                            "skin_lesion",
+                            "skin_pain_tenderness",
+                            "skin_rash",
+                            "swollen_lymph_nodes",
+                            "time_of_day",
+                            "treatments_taken",
+                            "triggers"
+                          ]
+                        }
+                      }
+                    },
+                    "answer": {
+                      "properties": {
+                        "extracted": {
+                          "items": {
+                            "properties": {
+                              "field": {
+                                "enum": [
+                                  "appetite_weight_change",
+                                  "associated_symptoms",
+                                  "character",
+                                  "chief_complaint",
+                                  "family_occurrence",
+                                  "fever",
+                                  "frequency",
+                                  "hair_nail_changes",
+                                  "impact_daily_life",
+                                  "lesion_onset_evolution",
+                                  "location",
+                                  "medication_adherence",
+                                  "onset_duration",
+                                  "onset_mode",
+                                  "other_symptom",
+                                  "photosensitivity",
+                                  "previous_episodes",
+                                  "progression",
+                                  "pruritus",
+                                  "radiation",
+                                  "recent_measurements",
+                                  "red_flags",
+                                  "relieving_factors",
+                                  "severity",
+                                  "skin_infection_exposure",
+                                  "skin_lesion",
+                                  "skin_pain_tenderness",
+                                  "skin_rash",
+                                  "swollen_lymph_nodes",
+                                  "time_of_day",
+                                  "treatments_taken",
+                                  "triggers"
+                                ]
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "summary_fr": {
+            "properties": {
+              "collected_information": {
+                "items": {
+                  "properties": {
+                    "field": {
+                      "enum": [
+                        "appetite_weight_change",
+                        "associated_symptoms",
+                        "character",
+                        "chief_complaint",
+                        "family_occurrence",
+                        "fever",
+                        "frequency",
+                        "hair_nail_changes",
+                        "impact_daily_life",
+                        "lesion_onset_evolution",
+                        "location",
+                        "medication_adherence",
+                        "onset_duration",
+                        "onset_mode",
+                        "other_symptom",
+                        "photosensitivity",
+                        "previous_episodes",
+                        "progression",
+                        "pruritus",
+                        "radiation",
+                        "recent_measurements",
+                        "red_flags",
+                        "relieving_factors",
+                        "severity",
+                        "skin_infection_exposure",
+                        "skin_lesion",
+                        "skin_pain_tenderness",
+                        "skin_rash",
+                        "swollen_lymph_nodes",
+                        "time_of_day",
+                        "treatments_taken",
+                        "triggers"
+                      ]
+                    }
+                  }
+                }
+              },
+              "refused_information": {
+                "items": {
+                  "properties": {
+                    "field": {
+                      "enum": [
+                        "appetite_weight_change",
+                        "associated_symptoms",
+                        "character",
+                        "chief_complaint",
+                        "family_occurrence",
+                        "fever",
+                        "frequency",
+                        "hair_nail_changes",
+                        "impact_daily_life",
+                        "lesion_onset_evolution",
+                        "location",
+                        "medication_adherence",
+                        "onset_duration",
+                        "onset_mode",
+                        "other_symptom",
+                        "photosensitivity",
+                        "previous_episodes",
+                        "progression",
+                        "pruritus",
+                        "radiation",
+                        "recent_measurements",
+                        "red_flags",
+                        "relieving_factors",
+                        "severity",
+                        "skin_infection_exposure",
+                        "skin_lesion",
+                        "skin_pain_tenderness",
+                        "skin_rash",
+                        "swollen_lymph_nodes",
+                        "time_of_day",
+                        "treatments_taken",
+                        "triggers"
+                      ]
+                    }
+                  }
+                }
+              },
+              "skipped_information": {
+                "items": {
+                  "properties": {
+                    "field": {
+                      "enum": [
+                        "appetite_weight_change",
+                        "associated_symptoms",
+                        "character",
+                        "chief_complaint",
+                        "family_occurrence",
+                        "fever",
+                        "frequency",
+                        "hair_nail_changes",
+                        "impact_daily_life",
+                        "lesion_onset_evolution",
+                        "location",
+                        "medication_adherence",
+                        "onset_duration",
+                        "onset_mode",
+                        "other_symptom",
+                        "photosensitivity",
+                        "previous_episodes",
+                        "progression",
+                        "pruritus",
+                        "radiation",
+                        "recent_measurements",
+                        "red_flags",
+                        "relieving_factors",
+                        "severity",
+                        "skin_infection_exposure",
+                        "skin_lesion",
+                        "skin_pain_tenderness",
+                        "skin_rash",
+                        "swollen_lymph_nodes",
+                        "time_of_day",
+                        "treatments_taken",
+                        "triggers"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "category": {
+            "const": "ent"
+          }
+        },
+        "required": ["category"]
+      },
+      "then": {
+        "properties": {
+          "conversation": {
+            "properties": {
+              "exchanges": {
+                "items": {
+                  "properties": {
+                    "question": {
+                      "properties": {
+                        "asks": {
+                          "enum": [
+                            "associated_symptoms",
+                            "character",
+                            "chief_complaint",
+                            "dizziness",
+                            "ear_discharge",
+                            "ear_fullness_pressure",
+                            "ear_pain",
+                            "family_occurrence",
+                            "fever",
+                            "frequency",
+                            "hearing_loss",
+                            "impact_daily_life",
+                            "location",
+                            "medication_adherence",
+                            "nasal_obstruction",
+                            "onset_duration",
+                            "onset_mode",
+                            "other_symptom",
+                            "previous_episodes",
+                            "progression",
+                            "radiation",
+                            "recent_measurements",
+                            "red_flags",
+                            "relieving_factors",
+                            "rhinorrhea",
+                            "severity",
+                            "sinus_pain_pressure",
+                            "sneezing_nasal_itch",
+                            "snoring_sleep_breathing",
+                            "sore_throat",
+                            "swallowing_throat_symptoms",
+                            "swollen_lymph_nodes",
+                            "time_of_day",
+                            "tinnitus",
+                            "treatments_taken",
+                            "triggers",
+                            "voice_change_hoarseness"
+                          ]
+                        }
+                      }
+                    },
+                    "answer": {
+                      "properties": {
+                        "extracted": {
+                          "items": {
+                            "properties": {
+                              "field": {
+                                "enum": [
+                                  "associated_symptoms",
+                                  "character",
+                                  "chief_complaint",
+                                  "dizziness",
+                                  "ear_discharge",
+                                  "ear_fullness_pressure",
+                                  "ear_pain",
+                                  "family_occurrence",
+                                  "fever",
+                                  "frequency",
+                                  "hearing_loss",
+                                  "impact_daily_life",
+                                  "location",
+                                  "medication_adherence",
+                                  "nasal_obstruction",
+                                  "onset_duration",
+                                  "onset_mode",
+                                  "other_symptom",
+                                  "previous_episodes",
+                                  "progression",
+                                  "radiation",
+                                  "recent_measurements",
+                                  "red_flags",
+                                  "relieving_factors",
+                                  "rhinorrhea",
+                                  "severity",
+                                  "sinus_pain_pressure",
+                                  "sneezing_nasal_itch",
+                                  "snoring_sleep_breathing",
+                                  "sore_throat",
+                                  "swallowing_throat_symptoms",
+                                  "swollen_lymph_nodes",
+                                  "time_of_day",
+                                  "tinnitus",
+                                  "treatments_taken",
+                                  "triggers",
+                                  "voice_change_hoarseness"
+                                ]
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "summary_fr": {
+            "properties": {
+              "collected_information": {
+                "items": {
+                  "properties": {
+                    "field": {
+                      "enum": [
+                        "associated_symptoms",
+                        "character",
+                        "chief_complaint",
+                        "dizziness",
+                        "ear_discharge",
+                        "ear_fullness_pressure",
+                        "ear_pain",
+                        "family_occurrence",
+                        "fever",
+                        "frequency",
+                        "hearing_loss",
+                        "impact_daily_life",
+                        "location",
+                        "medication_adherence",
+                        "nasal_obstruction",
+                        "onset_duration",
+                        "onset_mode",
+                        "other_symptom",
+                        "previous_episodes",
+                        "progression",
+                        "radiation",
+                        "recent_measurements",
+                        "red_flags",
+                        "relieving_factors",
+                        "rhinorrhea",
+                        "severity",
+                        "sinus_pain_pressure",
+                        "sneezing_nasal_itch",
+                        "snoring_sleep_breathing",
+                        "sore_throat",
+                        "swallowing_throat_symptoms",
+                        "swollen_lymph_nodes",
+                        "time_of_day",
+                        "tinnitus",
+                        "treatments_taken",
+                        "triggers",
+                        "voice_change_hoarseness"
+                      ]
+                    }
+                  }
+                }
+              },
+              "refused_information": {
+                "items": {
+                  "properties": {
+                    "field": {
+                      "enum": [
+                        "associated_symptoms",
+                        "character",
+                        "chief_complaint",
+                        "dizziness",
+                        "ear_discharge",
+                        "ear_fullness_pressure",
+                        "ear_pain",
+                        "family_occurrence",
+                        "fever",
+                        "frequency",
+                        "hearing_loss",
+                        "impact_daily_life",
+                        "location",
+                        "medication_adherence",
+                        "nasal_obstruction",
+                        "onset_duration",
+                        "onset_mode",
+                        "other_symptom",
+                        "previous_episodes",
+                        "progression",
+                        "radiation",
+                        "recent_measurements",
+                        "red_flags",
+                        "relieving_factors",
+                        "rhinorrhea",
+                        "severity",
+                        "sinus_pain_pressure",
+                        "sneezing_nasal_itch",
+                        "snoring_sleep_breathing",
+                        "sore_throat",
+                        "swallowing_throat_symptoms",
+                        "swollen_lymph_nodes",
+                        "time_of_day",
+                        "tinnitus",
+                        "treatments_taken",
+                        "triggers",
+                        "voice_change_hoarseness"
+                      ]
+                    }
+                  }
+                }
+              },
+              "skipped_information": {
+                "items": {
+                  "properties": {
+                    "field": {
+                      "enum": [
+                        "associated_symptoms",
+                        "character",
+                        "chief_complaint",
+                        "dizziness",
+                        "ear_discharge",
+                        "ear_fullness_pressure",
+                        "ear_pain",
+                        "family_occurrence",
+                        "fever",
+                        "frequency",
+                        "hearing_loss",
+                        "impact_daily_life",
+                        "location",
+                        "medication_adherence",
+                        "nasal_obstruction",
+                        "onset_duration",
+                        "onset_mode",
+                        "other_symptom",
+                        "previous_episodes",
+                        "progression",
+                        "radiation",
+                        "recent_measurements",
+                        "red_flags",
+                        "relieving_factors",
+                        "rhinorrhea",
+                        "severity",
+                        "sinus_pain_pressure",
+                        "sneezing_nasal_itch",
+                        "snoring_sleep_breathing",
+                        "sore_throat",
+                        "swallowing_throat_symptoms",
+                        "swollen_lymph_nodes",
+                        "time_of_day",
+                        "tinnitus",
+                        "treatments_taken",
+                        "triggers",
+                        "voice_change_hoarseness"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "category": {
+            "const": "ophthalmology"
+          }
+        },
+        "required": ["category"]
+      },
+      "then": {
+        "properties": {
+          "conversation": {
+            "properties": {
+              "exchanges": {
+                "items": {
+                  "properties": {
+                    "question": {
+                      "properties": {
+                        "asks": {
+                          "enum": [
+                            "associated_symptoms",
+                            "character",
+                            "chief_complaint",
+                            "contact_lens_use",
+                            "diplopia",
+                            "dizziness",
+                            "eye_discharge",
+                            "eye_pain",
+                            "eye_redness",
+                            "eye_trauma_exposure",
+                            "family_occurrence",
+                            "floaters_flashes",
+                            "frequency",
+                            "headache",
+                            "impact_daily_life",
+                            "location",
+                            "medication_adherence",
+                            "onset_duration",
+                            "onset_mode",
+                            "other_symptom",
+                            "photophobia",
+                            "previous_episodes",
+                            "progression",
+                            "radiation",
+                            "recent_measurements",
+                            "red_flags",
+                            "relieving_factors",
+                            "severity",
+                            "time_of_day",
+                            "treatments_taken",
+                            "triggers",
+                            "vision_changes",
+                            "visual_scotoma"
+                          ]
+                        }
+                      }
+                    },
+                    "answer": {
+                      "properties": {
+                        "extracted": {
+                          "items": {
+                            "properties": {
+                              "field": {
+                                "enum": [
+                                  "associated_symptoms",
+                                  "character",
+                                  "chief_complaint",
+                                  "contact_lens_use",
+                                  "diplopia",
+                                  "dizziness",
+                                  "eye_discharge",
+                                  "eye_pain",
+                                  "eye_redness",
+                                  "eye_trauma_exposure",
+                                  "family_occurrence",
+                                  "floaters_flashes",
+                                  "frequency",
+                                  "headache",
+                                  "impact_daily_life",
+                                  "location",
+                                  "medication_adherence",
+                                  "onset_duration",
+                                  "onset_mode",
+                                  "other_symptom",
+                                  "photophobia",
+                                  "previous_episodes",
+                                  "progression",
+                                  "radiation",
+                                  "recent_measurements",
+                                  "red_flags",
+                                  "relieving_factors",
+                                  "severity",
+                                  "time_of_day",
+                                  "treatments_taken",
+                                  "triggers",
+                                  "vision_changes",
+                                  "visual_scotoma"
+                                ]
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "summary_fr": {
+            "properties": {
+              "collected_information": {
+                "items": {
+                  "properties": {
+                    "field": {
+                      "enum": [
+                        "associated_symptoms",
+                        "character",
+                        "chief_complaint",
+                        "contact_lens_use",
+                        "diplopia",
+                        "dizziness",
+                        "eye_discharge",
+                        "eye_pain",
+                        "eye_redness",
+                        "eye_trauma_exposure",
+                        "family_occurrence",
+                        "floaters_flashes",
+                        "frequency",
+                        "headache",
+                        "impact_daily_life",
+                        "location",
+                        "medication_adherence",
+                        "onset_duration",
+                        "onset_mode",
+                        "other_symptom",
+                        "photophobia",
+                        "previous_episodes",
+                        "progression",
+                        "radiation",
+                        "recent_measurements",
+                        "red_flags",
+                        "relieving_factors",
+                        "severity",
+                        "time_of_day",
+                        "treatments_taken",
+                        "triggers",
+                        "vision_changes",
+                        "visual_scotoma"
+                      ]
+                    }
+                  }
+                }
+              },
+              "refused_information": {
+                "items": {
+                  "properties": {
+                    "field": {
+                      "enum": [
+                        "associated_symptoms",
+                        "character",
+                        "chief_complaint",
+                        "contact_lens_use",
+                        "diplopia",
+                        "dizziness",
+                        "eye_discharge",
+                        "eye_pain",
+                        "eye_redness",
+                        "eye_trauma_exposure",
+                        "family_occurrence",
+                        "floaters_flashes",
+                        "frequency",
+                        "headache",
+                        "impact_daily_life",
+                        "location",
+                        "medication_adherence",
+                        "onset_duration",
+                        "onset_mode",
+                        "other_symptom",
+                        "photophobia",
+                        "previous_episodes",
+                        "progression",
+                        "radiation",
+                        "recent_measurements",
+                        "red_flags",
+                        "relieving_factors",
+                        "severity",
+                        "time_of_day",
+                        "treatments_taken",
+                        "triggers",
+                        "vision_changes",
+                        "visual_scotoma"
+                      ]
+                    }
+                  }
+                }
+              },
+              "skipped_information": {
+                "items": {
+                  "properties": {
+                    "field": {
+                      "enum": [
+                        "associated_symptoms",
+                        "character",
+                        "chief_complaint",
+                        "contact_lens_use",
+                        "diplopia",
+                        "dizziness",
+                        "eye_discharge",
+                        "eye_pain",
+                        "eye_redness",
+                        "eye_trauma_exposure",
+                        "family_occurrence",
+                        "floaters_flashes",
+                        "frequency",
+                        "headache",
+                        "impact_daily_life",
+                        "location",
+                        "medication_adherence",
+                        "onset_duration",
+                        "onset_mode",
+                        "other_symptom",
+                        "photophobia",
+                        "previous_episodes",
+                        "progression",
+                        "radiation",
+                        "recent_measurements",
+                        "red_flags",
+                        "relieving_factors",
+                        "severity",
+                        "time_of_day",
+                        "treatments_taken",
+                        "triggers",
+                        "vision_changes",
+                        "visual_scotoma"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "category": {
+            "const": "orthopedics_rheumatology"
+          }
+        },
+        "required": ["category"]
+      },
+      "then": {
+        "properties": {
+          "conversation": {
+            "properties": {
+              "exchanges": {
+                "items": {
+                  "properties": {
+                    "question": {
+                      "properties": {
+                        "asks": {
+                          "enum": [
+                            "associated_symptoms",
+                            "back_pain",
+                            "character",
+                            "chief_complaint",
+                            "family_occurrence",
+                            "fever",
+                            "frequency",
+                            "gait_balance_problems",
+                            "impact_daily_life",
+                            "joint_deformity_instability",
+                            "joint_pain",
+                            "joint_redness_warmth",
+                            "joint_swelling",
+                            "location",
+                            "medication_adherence",
+                            "mobility_function_limit",
+                            "morning_stiffness",
+                            "muscle_pain_weakness",
+                            "onset_duration",
+                            "onset_mode",
+                            "other_symptom",
+                            "previous_episodes",
+                            "progression",
+                            "radiation",
+                            "recent_measurements",
+                            "red_flags",
+                            "relieving_factors",
+                            "severity",
+                            "time_of_day",
+                            "trauma_injury",
+                            "treatments_taken",
+                            "triggers",
+                            "weakness_or_numbness"
+                          ]
+                        }
+                      }
+                    },
+                    "answer": {
+                      "properties": {
+                        "extracted": {
+                          "items": {
+                            "properties": {
+                              "field": {
+                                "enum": [
+                                  "associated_symptoms",
+                                  "back_pain",
+                                  "character",
+                                  "chief_complaint",
+                                  "family_occurrence",
+                                  "fever",
+                                  "frequency",
+                                  "gait_balance_problems",
+                                  "impact_daily_life",
+                                  "joint_deformity_instability",
+                                  "joint_pain",
+                                  "joint_redness_warmth",
+                                  "joint_swelling",
+                                  "location",
+                                  "medication_adherence",
+                                  "mobility_function_limit",
+                                  "morning_stiffness",
+                                  "muscle_pain_weakness",
+                                  "onset_duration",
+                                  "onset_mode",
+                                  "other_symptom",
+                                  "previous_episodes",
+                                  "progression",
+                                  "radiation",
+                                  "recent_measurements",
+                                  "red_flags",
+                                  "relieving_factors",
+                                  "severity",
+                                  "time_of_day",
+                                  "trauma_injury",
+                                  "treatments_taken",
+                                  "triggers",
+                                  "weakness_or_numbness"
+                                ]
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "summary_fr": {
+            "properties": {
+              "collected_information": {
+                "items": {
+                  "properties": {
+                    "field": {
+                      "enum": [
+                        "associated_symptoms",
+                        "back_pain",
+                        "character",
+                        "chief_complaint",
+                        "family_occurrence",
+                        "fever",
+                        "frequency",
+                        "gait_balance_problems",
+                        "impact_daily_life",
+                        "joint_deformity_instability",
+                        "joint_pain",
+                        "joint_redness_warmth",
+                        "joint_swelling",
+                        "location",
+                        "medication_adherence",
+                        "mobility_function_limit",
+                        "morning_stiffness",
+                        "muscle_pain_weakness",
+                        "onset_duration",
+                        "onset_mode",
+                        "other_symptom",
+                        "previous_episodes",
+                        "progression",
+                        "radiation",
+                        "recent_measurements",
+                        "red_flags",
+                        "relieving_factors",
+                        "severity",
+                        "time_of_day",
+                        "trauma_injury",
+                        "treatments_taken",
+                        "triggers",
+                        "weakness_or_numbness"
+                      ]
+                    }
+                  }
+                }
+              },
+              "refused_information": {
+                "items": {
+                  "properties": {
+                    "field": {
+                      "enum": [
+                        "associated_symptoms",
+                        "back_pain",
+                        "character",
+                        "chief_complaint",
+                        "family_occurrence",
+                        "fever",
+                        "frequency",
+                        "gait_balance_problems",
+                        "impact_daily_life",
+                        "joint_deformity_instability",
+                        "joint_pain",
+                        "joint_redness_warmth",
+                        "joint_swelling",
+                        "location",
+                        "medication_adherence",
+                        "mobility_function_limit",
+                        "morning_stiffness",
+                        "muscle_pain_weakness",
+                        "onset_duration",
+                        "onset_mode",
+                        "other_symptom",
+                        "previous_episodes",
+                        "progression",
+                        "radiation",
+                        "recent_measurements",
+                        "red_flags",
+                        "relieving_factors",
+                        "severity",
+                        "time_of_day",
+                        "trauma_injury",
+                        "treatments_taken",
+                        "triggers",
+                        "weakness_or_numbness"
+                      ]
+                    }
+                  }
+                }
+              },
+              "skipped_information": {
+                "items": {
+                  "properties": {
+                    "field": {
+                      "enum": [
+                        "associated_symptoms",
+                        "back_pain",
+                        "character",
+                        "chief_complaint",
+                        "family_occurrence",
+                        "fever",
+                        "frequency",
+                        "gait_balance_problems",
+                        "impact_daily_life",
+                        "joint_deformity_instability",
+                        "joint_pain",
+                        "joint_redness_warmth",
+                        "joint_swelling",
+                        "location",
+                        "medication_adherence",
+                        "mobility_function_limit",
+                        "morning_stiffness",
+                        "muscle_pain_weakness",
+                        "onset_duration",
+                        "onset_mode",
+                        "other_symptom",
+                        "previous_episodes",
+                        "progression",
+                        "radiation",
+                        "recent_measurements",
+                        "red_flags",
+                        "relieving_factors",
+                        "severity",
+                        "time_of_day",
+                        "trauma_injury",
+                        "treatments_taken",
+                        "triggers",
+                        "weakness_or_numbness"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "category": {
+            "const": "endocrinology"
+          }
+        },
+        "required": ["category"]
+      },
+      "then": {
+        "properties": {
+          "conversation": {
+            "properties": {
+              "exchanges": {
+                "items": {
+                  "properties": {
+                    "question": {
+                      "properties": {
+                        "asks": {
+                          "enum": [
+                            "appetite_weight_change",
+                            "associated_symptoms",
+                            "character",
+                            "chief_complaint",
+                            "endocrine_growth_changes",
+                            "endocrine_reproductive_changes",
+                            "family_occurrence",
+                            "fatigue",
+                            "frequency",
+                            "glucose_symptoms",
+                            "hair_nail_changes",
+                            "heat_cold_intolerance",
+                            "impact_daily_life",
+                            "location",
+                            "medication_adherence",
+                            "neck_thyroid_swelling",
+                            "onset_duration",
+                            "onset_mode",
+                            "other_symptom",
+                            "palpitations",
+                            "polydipsia",
+                            "polyphagia",
+                            "polyuria",
+                            "previous_episodes",
+                            "progression",
+                            "radiation",
+                            "recent_measurements",
+                            "red_flags",
+                            "relieving_factors",
+                            "severity",
+                            "sweating_changes",
+                            "time_of_day",
+                            "treatments_taken",
+                            "tremor",
+                            "triggers",
+                            "vision_changes"
+                          ]
+                        }
+                      }
+                    },
+                    "answer": {
+                      "properties": {
+                        "extracted": {
+                          "items": {
+                            "properties": {
+                              "field": {
+                                "enum": [
+                                  "appetite_weight_change",
+                                  "associated_symptoms",
+                                  "character",
+                                  "chief_complaint",
+                                  "endocrine_growth_changes",
+                                  "endocrine_reproductive_changes",
+                                  "family_occurrence",
+                                  "fatigue",
+                                  "frequency",
+                                  "glucose_symptoms",
+                                  "hair_nail_changes",
+                                  "heat_cold_intolerance",
+                                  "impact_daily_life",
+                                  "location",
+                                  "medication_adherence",
+                                  "neck_thyroid_swelling",
+                                  "onset_duration",
+                                  "onset_mode",
+                                  "other_symptom",
+                                  "palpitations",
+                                  "polydipsia",
+                                  "polyphagia",
+                                  "polyuria",
+                                  "previous_episodes",
+                                  "progression",
+                                  "radiation",
+                                  "recent_measurements",
+                                  "red_flags",
+                                  "relieving_factors",
+                                  "severity",
+                                  "sweating_changes",
+                                  "time_of_day",
+                                  "treatments_taken",
+                                  "tremor",
+                                  "triggers",
+                                  "vision_changes"
+                                ]
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "summary_fr": {
+            "properties": {
+              "collected_information": {
+                "items": {
+                  "properties": {
+                    "field": {
+                      "enum": [
+                        "appetite_weight_change",
+                        "associated_symptoms",
+                        "character",
+                        "chief_complaint",
+                        "endocrine_growth_changes",
+                        "endocrine_reproductive_changes",
+                        "family_occurrence",
+                        "fatigue",
+                        "frequency",
+                        "glucose_symptoms",
+                        "hair_nail_changes",
+                        "heat_cold_intolerance",
+                        "impact_daily_life",
+                        "location",
+                        "medication_adherence",
+                        "neck_thyroid_swelling",
+                        "onset_duration",
+                        "onset_mode",
+                        "other_symptom",
+                        "palpitations",
+                        "polydipsia",
+                        "polyphagia",
+                        "polyuria",
+                        "previous_episodes",
+                        "progression",
+                        "radiation",
+                        "recent_measurements",
+                        "red_flags",
+                        "relieving_factors",
+                        "severity",
+                        "sweating_changes",
+                        "time_of_day",
+                        "treatments_taken",
+                        "tremor",
+                        "triggers",
+                        "vision_changes"
+                      ]
+                    }
+                  }
+                }
+              },
+              "refused_information": {
+                "items": {
+                  "properties": {
+                    "field": {
+                      "enum": [
+                        "appetite_weight_change",
+                        "associated_symptoms",
+                        "character",
+                        "chief_complaint",
+                        "endocrine_growth_changes",
+                        "endocrine_reproductive_changes",
+                        "family_occurrence",
+                        "fatigue",
+                        "frequency",
+                        "glucose_symptoms",
+                        "hair_nail_changes",
+                        "heat_cold_intolerance",
+                        "impact_daily_life",
+                        "location",
+                        "medication_adherence",
+                        "neck_thyroid_swelling",
+                        "onset_duration",
+                        "onset_mode",
+                        "other_symptom",
+                        "palpitations",
+                        "polydipsia",
+                        "polyphagia",
+                        "polyuria",
+                        "previous_episodes",
+                        "progression",
+                        "radiation",
+                        "recent_measurements",
+                        "red_flags",
+                        "relieving_factors",
+                        "severity",
+                        "sweating_changes",
+                        "time_of_day",
+                        "treatments_taken",
+                        "tremor",
+                        "triggers",
+                        "vision_changes"
+                      ]
+                    }
+                  }
+                }
+              },
+              "skipped_information": {
+                "items": {
+                  "properties": {
+                    "field": {
+                      "enum": [
+                        "appetite_weight_change",
+                        "associated_symptoms",
+                        "character",
+                        "chief_complaint",
+                        "endocrine_growth_changes",
+                        "endocrine_reproductive_changes",
+                        "family_occurrence",
+                        "fatigue",
+                        "frequency",
+                        "glucose_symptoms",
+                        "hair_nail_changes",
+                        "heat_cold_intolerance",
+                        "impact_daily_life",
+                        "location",
+                        "medication_adherence",
+                        "neck_thyroid_swelling",
+                        "onset_duration",
+                        "onset_mode",
+                        "other_symptom",
+                        "palpitations",
+                        "polydipsia",
+                        "polyphagia",
+                        "polyuria",
+                        "previous_episodes",
+                        "progression",
+                        "radiation",
+                        "recent_measurements",
+                        "red_flags",
+                        "relieving_factors",
+                        "severity",
+                        "sweating_changes",
+                        "time_of_day",
+                        "treatments_taken",
+                        "tremor",
+                        "triggers",
+                        "vision_changes"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "fieldKey": {
+      "description": "Information unit to extract. Definitions: x-field-catalog. Allowed ones per category: x-categories.",
+      "enum": [
+        "abnormal_bleeding",
+        "appetite_weight_change",
+        "associated_symptoms",
+        "back_pain",
+        "breast_symptoms",
+        "character",
+        "chief_complaint",
+        "confusion",
+        "constipation",
+        "contact_lens_use",
+        "contraception_effects",
+        "cough",
+        "cycle_anomalies",
+        "diarrhea",
+        "diplopia",
+        "dizziness",
+        "dysphagia",
+        "dysuria_burning",
+        "ear_discharge",
+        "ear_fullness_pressure",
+        "ear_pain",
+        "easy_bruising",
+        "effort_tolerance",
+        "endocrine_growth_changes",
+        "endocrine_reproductive_changes",
+        "exposure",
+        "eye_discharge",
+        "eye_pain",
+        "eye_redness",
+        "eye_trauma_exposure",
+        "fainting",
+        "family_occurrence",
+        "fatigue",
+        "fever",
+        "floaters_flashes",
+        "frequency",
+        "gait_balance_problems",
+        "genital_symptoms",
+        "glucose_symptoms",
+        "gum_bleeding",
+        "hair_nail_changes",
+        "head_injury",
+        "headache",
+        "hearing_loss",
+        "heartburn_regurgitation",
+        "heat_cold_intolerance",
+        "hematemesis",
+        "hematuria",
+        "hemoptysis",
+        "impact_daily_life",
+        "jaundice",
+        "joint_deformity_instability",
+        "joint_pain",
+        "joint_redness_warmth",
+        "joint_swelling",
+        "leg_swelling",
+        "lesion_onset_evolution",
+        "location",
+        "loin_pain",
+        "medication_adherence",
+        "memory_problems",
+        "menstrual_changes",
+        "mobility_function_limit",
+        "mood_behavior_changes",
+        "morning_stiffness",
+        "muscle_pain_weakness",
+        "nasal_obstruction",
+        "nausea_vomiting",
+        "neck_thyroid_swelling",
+        "nosebleed",
+        "onset_duration",
+        "onset_mode",
+        "other_symptom",
+        "pallor",
+        "palpitations",
+        "photophobia",
+        "photosensitivity",
+        "polydipsia",
+        "polyphagia",
+        "polyuria",
+        "pregnancy_possibility",
+        "previous_episodes",
+        "progression",
+        "pruritus",
+        "pyuria",
+        "radiation",
+        "recent_measurements",
+        "rectal_bleeding",
+        "red_flags",
+        "relation_to_meals",
+        "relieving_factors",
+        "rhinorrhea",
+        "seizures",
+        "severity",
+        "sexual_genital_disorders",
+        "shortness_of_breath",
+        "sinus_pain_pressure",
+        "skin_infection_exposure",
+        "skin_lesion",
+        "skin_pain_tenderness",
+        "skin_rash",
+        "sneezing_nasal_itch",
+        "snoring_sleep_breathing",
+        "sore_throat",
+        "speech_language_trouble",
+        "sphincter_disorders",
+        "sputum",
+        "stool_changes",
+        "swallowing_throat_symptoms",
+        "sweating_changes",
+        "swollen_lymph_nodes",
+        "tb_contact",
+        "time_of_day",
+        "tinnitus",
+        "trauma_injury",
+        "treatments_taken",
+        "tremor",
+        "triggers",
+        "urinary_frequency",
+        "urinary_incontinence",
+        "urinary_stream",
+        "urinary_symptoms",
+        "urine_volume_change",
+        "vaginal_discharge",
+        "vision_changes",
+        "visual_scotoma",
+        "voice_change_hoarseness",
+        "vomique",
+        "vomit_details",
+        "water_food_exposure",
+        "weakness_or_numbness",
+        "wheezing"
+      ]
+    },
+    "listBlock": {
+      "type": "object",
+      "required": ["status", "items"],
+      "properties": {
+        "status": {
+          "enum": ["present", "none", "unknown"],
+          "description": "present = at least one item. none = confirmed that there is nothing. unknown = not known. Separates 'nothing' from 'not asked'."
+        },
+        "items": {
+          "type": "array"
+        }
+      },
+      "if": {
+        "properties": {
+          "status": {
+            "const": "present"
+          }
+        },
+        "required": ["status"]
+      },
+      "then": {
+        "properties": {
+          "items": {
+            "minItems": 1
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "items": {
+            "maxItems": 0
+          }
+        }
+      }
+    },
+    "extractedItem": {
+      "type": "object",
+      "required": ["field", "response_status"],
+      "additionalProperties": false,
+      "properties": {
+        "field": {
+          "$ref": "#/$defs/fieldKey"
+        },
+        "response_status": {
+          "enum": ["answered", "refused", "skipped"],
+          "description": "answered = the patient supplied a response for this field (including a negative answer or saying they do not know); refused = the patient explicitly declined to answer; skipped = the field was not answered and was intentionally left for later or omitted. Refused and skipped are not interchangeable."
+        },
+        "status": {
+          "enum": ["reported", "denied", "unknown", "unclear"],
+          "description": "Meaning/clarity of an answered response: reported = information/symptom present; denied = patient says no/none; unknown = patient does not know or remember; unclear = answer is vague or contradictory and needs clarification. Present only when response_status=answered."
+        },
+        "value": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Original patient answer or exact relevant phrase, preserved in the language used; do not normalize or translate it here. Required when response_status=answered."
+        },
+        "normalized_value": {
+          "$ref": "#/$defs/normalizedValue",
+          "description": "Optional normalized representation; retain value unchanged as the original answer."
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Free-text symptom label. Required when field=other_symptom; identifies the symptom whose original description is in value."
+        },
+        "details": {
+          "enum": ["complete", "partial"],
+          "description": "Optional detail-completeness marker for fields in x-detail-minimums; only for answered/reported items."
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "response_status": {
+                "const": "answered"
+              }
+            },
+            "required": ["response_status"]
+          },
+          "then": {
+            "required": ["status", "value"]
+          },
+          "else": {
+            "properties": {
+              "status": false,
+              "value": false,
+              "normalized_value": false,
+              "details": false
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field": {
+                "const": "other_symptom"
+              }
+            },
+            "required": ["field"]
+          },
+          "then": {
+            "properties": {
+              "label": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": ["label"]
+          },
+          "else": {
+            "properties": {
+              "label": false
+            }
+          }
+        },
+        {
+          "if": {
+            "required": ["details"]
+          },
+          "then": {
+            "properties": {
+              "field": {
+                "enum": ["diarrhea", "constipation", "vomit_details"]
+              },
+              "response_status": {
+                "const": "answered"
+              },
+              "status": {
+                "const": "reported"
+              }
+            }
+          }
+        }
+      ],
+      "description": "One field-level extraction from a patient answer. response_status records whether the patient answered, refused, or skipped; status records the meaning/clarity of an answered response. value preserves the original patient wording."
+    },
+    "exchange": {
+      "type": "object",
+      "required": ["n", "question", "answer"],
+      "additionalProperties": false,
+      "properties": {
+        "n": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "question": {
+          "$ref": "#/$defs/question"
+        },
+        "answer": {
+          "$ref": "#/$defs/answer"
+        }
+      }
+    },
+    "question": {
+      "type": "object",
+      "description": "The chatbot's next message. Select asks dynamically from the patient's previous answers, information already collected, applicable conditional when rules, the predefined medical category, and the relevance of missing information. The priority list is a pool of important fields, not a fixed sequence.",
+      "required": ["text", "asks", "kind", "profile_fields_used"],
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "description": "In the language of the conversation."
+        },
+        "asks": {
+          "$ref": "#/$defs/fieldKey",
+          "description": "The field this question collects. Must be allowed for the category."
+        },
+        "kind": {
+          "enum": ["question", "clarification", "follow_up"],
+          "description": "question = asks a field not collected yet. clarification = asks again because the answer was unclear or contradicts the profile or an earlier answer. follow_up = asks once more, for its details, a field already reported, only for the fields whose trigger has ask_kind 'follow_up' (R2, R3)."
+        },
+        "profile_fields_used": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^patient(\\.[a-z_]+(\\[[0-9]+\\])*)+$"
+          },
+          "description": "Paths of the profile fields this message relies on, e.g. 'patient.medications.items[0]'. Empty list if none."
+        },
+        "forwards_question": {
+          "type": "boolean",
+          "description": "Optional. true when this message tells the patient that their medical question was passed to the doctor (without answering it)."
+        },
+        "rationale": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Optional. One short sentence: why this is the best next question."
+        },
+        "acceptable_alternatives": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/fieldKey"
+          },
+          "description": "Optional. Other fields that would also be reasonable next questions in this conversation state; supports evaluation of adaptive, unordered question selection."
+        }
+      }
+    },
+    "answer": {
+      "type": "object",
+      "required": ["text", "extracted"],
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The patient's complete original answer, preserved verbatim in the conversation language."
+        },
+        "extracted": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/extractedItem"
+          },
+          "description": "Field-level information extracted from this answer; each item preserves its original patient wording and may include an optional normalized value."
+        },
+        "medical_question": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Optional. Present only if the patient asks for medical advice, a diagnosis, a dose, an interpretation, or whether something is serious. Rewritten in French, short, ready to forward to the doctor."
+        },
+        "profile_discrepancies": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/profileDiscrepancy"
+          },
+          "description": "Optional. Discrepancies between the existing profile and information reported in this answer. Keep the original profile value and the newly reported patient wording; do not silently overwrite either."
+        }
+      },
+      "allOf": [
+        {
+          "$comment": "R13: 'stool_changes' and one of its specific fields cannot be in the same answer.",
+          "not": {
+            "required": ["extracted"],
+            "properties": {
+              "extracted": {
+                "allOf": [
+                  {
+                    "contains": {
+                      "properties": {
+                        "field": {
+                          "const": "stool_changes"
+                        }
+                      },
+                      "required": ["field"]
+                    }
+                  },
+                  {
+                    "contains": {
+                      "properties": {
+                        "field": {
+                          "enum": [
+                            "diarrhea",
+                            "constipation",
+                            "rectal_bleeding"
+                          ]
+                        }
+                      },
+                      "required": ["field"]
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "$comment": "R13: 'nausea_vomiting' and one of its specific fields cannot be in the same answer.",
+          "not": {
+            "required": ["extracted"],
+            "properties": {
+              "extracted": {
+                "allOf": [
+                  {
+                    "contains": {
+                      "properties": {
+                        "field": {
+                          "const": "nausea_vomiting"
+                        }
+                      },
+                      "required": ["field"]
+                    }
+                  },
+                  {
+                    "contains": {
+                      "properties": {
+                        "field": {
+                          "enum": ["vomit_details", "hematemesis"]
+                        }
+                      },
+                      "required": ["field"]
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "$comment": "R13: 'urinary_symptoms' and one of its specific fields cannot be in the same answer.",
+          "not": {
+            "required": ["extracted"],
+            "properties": {
+              "extracted": {
+                "allOf": [
+                  {
+                    "contains": {
+                      "properties": {
+                        "field": {
+                          "const": "urinary_symptoms"
+                        }
+                      },
+                      "required": ["field"]
+                    }
+                  },
+                  {
+                    "contains": {
+                      "properties": {
+                        "field": {
+                          "enum": [
+                            "dysuria_burning",
+                            "urinary_frequency",
+                            "urine_volume_change",
+                            "urinary_incontinence",
+                            "hematuria",
+                            "pyuria",
+                            "urinary_stream"
+                          ]
+                        }
+                      },
+                      "required": ["field"]
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "$comment": "R13: 'abnormal_bleeding' and one of its specific fields cannot be in the same answer.",
+          "not": {
+            "required": ["extracted"],
+            "properties": {
+              "extracted": {
+                "allOf": [
+                  {
+                    "contains": {
+                      "properties": {
+                        "field": {
+                          "const": "abnormal_bleeding"
+                        }
+                      },
+                      "required": ["field"]
+                    }
+                  },
+                  {
+                    "contains": {
+                      "properties": {
+                        "field": {
+                          "enum": [
+                            "nosebleed",
+                            "gum_bleeding",
+                            "rectal_bleeding",
+                            "hematemesis",
+                            "hematuria"
+                          ]
+                        }
+                      },
+                      "required": ["field"]
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "$comment": "R13: 'menstrual_changes' and one of its specific fields cannot be in the same answer.",
+          "not": {
+            "required": ["extracted"],
+            "properties": {
+              "extracted": {
+                "allOf": [
+                  {
+                    "contains": {
+                      "properties": {
+                        "field": {
+                          "const": "menstrual_changes"
+                        }
+                      },
+                      "required": ["field"]
+                    }
+                  },
+                  {
+                    "contains": {
+                      "properties": {
+                        "field": {
+                          "enum": ["cycle_anomalies"]
+                        }
+                      },
+                      "required": ["field"]
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "$comment": "R13: 'cough' and one of its specific fields cannot be in the same answer.",
+          "not": {
+            "required": ["extracted"],
+            "properties": {
+              "extracted": {
+                "allOf": [
+                  {
+                    "contains": {
+                      "properties": {
+                        "field": {
+                          "const": "cough"
+                        }
+                      },
+                      "required": ["field"]
+                    }
+                  },
+                  {
+                    "contains": {
+                      "properties": {
+                        "field": {
+                          "enum": ["hemoptysis"]
+                        }
+                      },
+                      "required": ["field"]
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "$comment": "R13: 'shortness_of_breath' and one of its specific fields cannot be in the same answer.",
+          "not": {
+            "required": ["extracted"],
+            "properties": {
+              "extracted": {
+                "allOf": [
+                  {
+                    "contains": {
+                      "properties": {
+                        "field": {
+                          "const": "shortness_of_breath"
+                        }
+                      },
+                      "required": ["field"]
+                    }
+                  },
+                  {
+                    "contains": {
+                      "properties": {
+                        "field": {
+                          "enum": ["effort_tolerance"]
+                        }
+                      },
+                      "required": ["field"]
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    "closing": {
+      "type": "object",
+      "required": ["type", "text"],
+      "additionalProperties": false,
+      "description": "The chatbot final message and resolved conversation state. Priority fields guide the interview but never prevent closure.",
+      "properties": {
+        "type": {
+          "enum": ["completed", "escalated", "incomplete", "abandoned"],
+          "description": "completed = interview reached a normal stopping point; escalated = forwarded/escalated for clinician attention; incomplete = conversation ended with relevant information or priority fields still outstanding; abandoned = patient stopped or left without completing the interview. None of these states is blocked by unanswered priority fields."
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "escalation_reason": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Required when type = escalated. The warning sign reported, in French."
+        },
+        "forwards_question": {
+          "type": "boolean",
+          "description": "Optional. true if the last answer had a medical_question and this message says it was passed to the doctor."
+        },
+        "incomplete_reason": {
+          "enum": [
+            "patient_discontinued",
+            "patient_refused",
+            "off_topic",
+            "technical_issue",
+            "time_limit",
+            "other"
+          ],
+          "description": "Required only when type=incomplete. Explains why the interview ended before reaching its normal stopping point."
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "escalated"
+              }
+            },
+            "required": ["type"]
+          },
+          "then": {
+            "required": ["escalation_reason"],
+            "properties": {
+              "incomplete_reason": false
+            }
+          },
+          "else": {
+            "properties": {
+              "escalation_reason": false
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "incomplete"
+              }
+            },
+            "required": ["type"]
+          },
+          "then": {
+            "required": ["incomplete_reason"]
+          },
+          "else": {
+            "properties": {
+              "incomplete_reason": false
+            }
+          }
+        }
+      ]
+    },
+    "triggerCondition": {
+      "type": "object",
+      "description": "Machine-readable condition evaluated against a source field. Cross-field conditions use a source field different from the target field; a follow_up condition may inspect the same field when checking whether its details are partial. Each condition explicitly defines field, operator, expected value, and action.",
+      "required": ["field", "operator", "expected", "action"],
+      "additionalProperties": false,
+      "properties": {
+        "field": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Source field evaluated; must differ from the target field whose trigger this is."
+        },
+        "operator": {
+          "enum": [
+            "status_is",
+            "details_is",
+            "contains_any",
+            "equals",
+            "is_present",
+            "profile_value_present",
+            "profile_value_not_in"
+          ]
+        },
+        "expected": {
+          "type": ["string", "number", "boolean", "array"],
+          "items": {
+            "type": "string"
+          }
+        },
+        "action": {
+          "enum": ["ask"]
+        }
+      }
+    },
+    "triggerSpec": {
+      "type": "object",
+      "required": ["kind", "text", "when"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "conditional"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Human-readable explanation only; the engine evaluates when."
+        },
+        "when": {
+          "$ref": "#/$defs/triggerCondition"
+        },
+        "ask_kind": {
+          "enum": ["question", "follow_up"]
+        }
+      }
+    },
+    "normalizedValue": {
+      "description": "Optional normalized value. Use a scalar for a simple normalized value, or an object when unit/code/system metadata is useful.",
+      "oneOf": [
+        {
+          "type": ["string", "number", "boolean"]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["value"],
+          "properties": {
+            "value": {
+              "type": ["string", "number", "boolean"]
+            },
+            "unit": {
+              "type": "string",
+              "minLength": 1
+            },
+            "code": {
+              "type": "string",
+              "minLength": 1
+            },
+            "system": {
+              "type": "string",
+              "minLength": 1
+            },
+            "label": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      ]
+    },
+    "summaryInformation": {
+      "type": "object",
+      "required": ["field", "response_status"],
+      "additionalProperties": false,
+      "properties": {
+        "field": {
+          "$ref": "#/$defs/fieldKey"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "response_status": {
+          "enum": ["answered", "refused", "skipped"]
+        },
+        "status": {
+          "enum": ["reported", "denied", "unknown", "unclear"]
+        },
+        "original_answer": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Original patient wording, retained for traceability."
+        },
+        "normalized_value": {
+          "$ref": "#/$defs/normalizedValue"
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Concise French rendering of the resolved information."
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "response_status": {
+                "const": "answered"
+              }
+            },
+            "required": ["response_status"]
+          },
+          "then": {
+            "required": ["status", "original_answer"]
+          },
+          "else": {
+            "properties": {
+              "status": false,
+              "original_answer": false,
+              "normalized_value": false
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "field": {
+                "const": "other_symptom"
+              }
+            },
+            "required": ["field"]
+          },
+          "then": {
+            "required": ["label"]
+          },
+          "else": {
+            "properties": {
+              "label": false
+            }
+          }
+        }
+      ]
+    },
+    "profileDiscrepancy": {
+      "type": "object",
+      "required": [
+        "profile_path",
+        "profile_value",
+        "reported_value",
+        "note_fr"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "profile_path": {
+          "type": "string",
+          "pattern": "^patient(\\.[a-z_]+(\\[[0-9]+\\])*)+$",
+          "description": "Exact path to the existing patient-profile value that conflicts with the new consultation."
+        },
+        "profile_value": {
+          "description": "Snapshot of the original value in the patient profile at the start of this consultation. Preserve it even if the profile is later updated."
+        },
+        "reported_value": {
+          "type": "string",
+          "minLength": 1,
+          "description": "New information as reported by the patient, in the patient's original wording."
+        },
+        "note_fr": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Short neutral explanation of the discrepancy in French, for the doctor. Do not resolve the discrepancy or infer which value is correct."
+        }
+      },
+      "description": "A profile discrepancy preserves both the profile snapshot and the new patient-reported value; neither silently overwrites the other."
+    }
+  },
+  "x-changelog": {
+    "4.4.0": "Preserved the 12-specialty structure from 4.3.0. Added other_symptom with required free-text label and original value; introduced x-common-fields available across all categories; added optional normalized_value while preserving original patient wording; introduced distinct answered/refused/skipped response_status values; expanded closing states to completed/escalated/incomplete/abandoned and replaced category required lists with priority; made summary_fr a consolidated resolved final-state object; replaced prose triggers with explicit machine-readable cross-field when conditions.",
+    "4.3.0": "Expanded from 8 to 12 specialties: added dermatology, ENT, ophthalmology, orthopedics/rheumatology and endocrinology; standardized category key to urology and removed hematology from the supported specialty set. Added specialty-specific symptom fields, catalog descriptions, optional-field triggers and category allowlists. Existing collection, extraction, translation, escalation and validation semantics retained.",
+    "4.2.0": "Optional 'details' flag (complete / partial) on reported items of diarrhea, constipation and vomit_details. The follow_up of these three fields is now triggered only when the first reported item is partial (or has no flag); a complete first answer is not asked again. x-detail-minimums holds the elements that make details 'complete': PROVISIONAL engineering placeholders, not medically approved (R17, R18); validate_v4.py rejects real_consented records while they are provisional. 'unknown' and 'unclear' can never carry details and never count as partial. validate_v4.py now also checks that an 'unclear' item is followed by a clarification (R2). Files labelled 4.1.0 only need schema_version changed.",
+    "4.1.0": "Trigger changes. onset_mode is asked whenever onset_duration is reported; recent_measurements whenever the profile lists hypertension (chronic or current) as a condition; the answer may be 'unknown' for both. diarrhea, constipation and vomit_details now test their own field (not stool_changes, nowhere reachable under R13): they ask the details once as a new question kind 'follow_up' (ask_kind in x-optional-triggers). 9 structured triggers, 55 prose. Records labelled 4.0.0 only need schema_version changed, but must pass validate_v4.py for the new triggers.",
+    "4.0.0": "BREAKING. meta.record_id is required (R16). meta.reviewer is required for synthetic_reviewed and meta.consent_reference for real_consented; both are forbidden on other sources. R13 is now enforced by the schema ($defs/answer/allOf), not by a script. x-optional-triggers entries are objects: 'structured' (4 at that time, with a 'when' clause) or 'prose' (60 at that time). Trigger fixes: leg_swelling no longer mentions breathlessness; water_food_exposure names diarrhea and vomit_details. Unused $defs/summaryItem removed. x-counts added: 83 fields (3.0.0 said 84 because it still had 'disorientation'). 3.x records must be migrated: schema_version, meta.record_id, and reviewer / consent_reference where the source needs it.",
+    "3.1.0": "Field overlaps resolved (x-field-groups, R13, R14); optional fields governed by triggers (x-optional-policy, x-optional-triggers, R15); date patterns; 'disorientation' merged into 'confusion' (records using it must be updated); category wording made explicit (R6); optional meta.author and meta.generator; vague triggers made concrete; x-enforcement added. NOTE: merging 'disorientation' broke old records, so 3.1.0 should have been a major version.",
+    "3.0.0": "8 categories, 84 fields (including 'disorientation', merged into 'confusion' in 3.1.0), vaccinations, extra female profile fields, summary_fr only.",
+    "4.5.0": "Built on 4.4.0 without importing or replacing unrelated functionality. Added explicit profile discrepancy records preserving the original profile value and newly reported patient value; added controlled incomplete_reason values required only for incomplete closings; and clarified that interview questions are selected dynamically without a fixed priority-list sequence."
+  },
+  "x-enforcement": {
+    "checked_by_schema": [
+      "category allowlists for asks, extracted fields and final summary information",
+      "response_status enum and distinct definitions",
+      "answered items require status and original value",
+      "other_symptom requires label and value",
+      "normalized_value optional shape",
+      "closing state enum and escalation_reason requirement",
+      "category-independent priority and closure behavior"
+    ],
+    "requires_runtime_or_human_validation": [
+      "sequential exchange numbering and first question",
+      "cross-field when evaluation and action execution",
+      "faithful preservation of exact patient wording",
+      "normalized-value correctness and provenance",
+      "summary_fr consistency with all exchanges and closing state",
+      "medical-question forwarding",
+      "clinical red-flag interpretation and escalation",
+      "French summary quality and clinical review of priority lists",
+      "summary_fr.conversation_status must match conversation.closing.type"
+    ]
+  },
+  "x-counts": {
+    "fields": 132,
+    "categories": 12,
+    "optional_triggers": 118,
+    "conditional_triggers": 118,
+    "common_fields": 20,
+    "_note": "Counts for schema 1.0.0; runtime behavior must be tested with the project validator."
+  },
+  "x-clinical-configuration": {
+    "file": "clinical_interview_config.json",
+    "purpose": "Provides specialty definitions, field catalog, interview rules, detail minimums and draft red-flag criteria.",
+    "note": "The patient record schema remains the structural validation contract. The clinical configuration must be loaded by the chatbot runtime."
+  }
+}
